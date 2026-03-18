@@ -31,7 +31,7 @@ class _MainNavigationState extends State<MainNavigation> {
         const AnalyticsScreen(),
         const GoalsScreen(),
         const ProfileScreen(),
-      ]; //
+      ];
  
   @override
   Widget build(BuildContext context) {
