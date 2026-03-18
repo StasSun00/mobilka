@@ -1,32 +1,34 @@
-// lib/features/profile/widgets/budget_categories_list.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../shared/widgets/tbank_card.dart';
-import '../../../../data/models/budget_category.dart'; // Предполагаю, что модель есть
-import '../../../../providers/finance_provider.dart'; // Обязательно импортируем провайдер
+import '../../../../data/models/budget_category.dart';
+import '../../../../providers/finance_provider.dart';
 
 class BudgetCategoriesList extends StatelessWidget {
   final List<BudgetCategory> categories;
 
   const BudgetCategoriesList({super.key, required this.categories});
 
-  // Внутренняя функция для показа диалога быстрого редактирования
   void _showQuickEditDialog(BuildContext context, BudgetCategory category) {
-    // Текстовый контрол1ер, который сразу содержит текущий лимит
     final controller = TextEditingController(text: category.monthlyLimit.toInt().toString());
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(category.title, style: AppTextStyles.h3),
-        content: Column(
-          mainAxisSize: MainAxisSize.min, // Чтобы диалог не растягивался на весь экран
+        title: Row(
           children: [
-            Text('Новый лимит для категории:', style: AppTextStyles.bodySmall),
+            Text(category.emoji, style: const TextStyle(fontSize: 22)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(category.title, style: AppTextStyles.h3)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Новый месячный лимит:', style: AppTextStyles.bodySmall),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
@@ -39,8 +41,7 @@ class BudgetCategoriesList extends StatelessWidget {
                     borderSide: const BorderSide(color: AppColors.border)),
                 focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                        color: AppColors.primaryYellow, width: 2)),
+                    borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
               ),
             ),
           ],
@@ -52,15 +53,12 @@ class BudgetCategoriesList extends StatelessWidget {
           ),
           ElevatedButton(
             onPressed: () {
-              // Пытаемся распарсить введенную сумму
               final amount = double.tryParse(controller.text);
               if (amount != null && amount > 0) {
-                // Если сумма валидна, вызываем метод провайдера
-                // ctx.read, а не watch, потому что мы внутри onPressed
                 ctx.read<FinanceProvider>().updateCategoryLimit(category, amount);
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Лимит категории обновлен')),
+                  const SnackBar(content: Text('Лимит категории обновлён')),
                 );
               }
             },
@@ -84,64 +82,100 @@ class BudgetCategoriesList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Управление бюджетом', style: AppTextStyles.h3),
-            // Это общая кнопка, её можно оставить как мок или убрать
-            TextButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Редактирование категорий в разработке')),
-                );
-              },
-              child: const Text('Изменить лимиты',
-                  style: TextStyle(color: AppColors.primaryYellow)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        // Используем ListView.separated для автоматических разделителей
-        ListView.separated(
-          shrinkWrap: true, // Чтобы GridView работал внутри ListView профиля
-          physics: const NeverScrollableScrollPhysics(), // Отключаем скролл
+        Text('Управление бюджетом', style: AppTextStyles.h3),
+        const SizedBox(height: 12),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisExtent: 128,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+          ),
           itemCount: categories.length,
-          separatorBuilder: (ctx, index) => const SizedBox(height: 8),
           itemBuilder: (ctx, index) {
             final cat = categories[index];
-            return TBankCard(
+            final isOver = cat.isOverBudget;
+            final progress = (cat.monthlyLimit > 0)
+                ? (cat.spent / cat.monthlyLimit).clamp(0.0, 1.0)
+                : 0.0;
+            final progressColor = isOver ? AppColors.expense : AppColors.primaryYellow;
+            final borderColor = isOver ? AppColors.expense.withOpacity(0.5) : AppColors.border;
+
+            return Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: borderColor, width: isOver ? 1.5 : 1),
+              ),
               padding: const EdgeInsets.all(12),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 36, height: 36,
-                    decoration: BoxDecoration(
-                        color: AppColors.primaryYellow.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8)),
-                    child: Center(
-                        child: Text(cat.emoji, style: const TextStyle(fontSize: 18))),
+                  Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: isOver
+                              ? AppColors.expense.withOpacity(0.1)
+                              : AppColors.primaryYellow.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Center(
+                          child: Text(cat.emoji, style: const TextStyle(fontSize: 16)),
+                        ),
+                      ),
+                      const Spacer(),
+                      GestureDetector(
+                        onTap: () => _showQuickEditDialog(context, cat),
+                        child: Icon(
+                          Icons.edit_outlined,
+                          size: 16,
+                          color: isOver ? AppColors.expense : AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(cat.title, style: AppTextStyles.bodyMedium),
-                        const SizedBox(height: 2),
-                        Text('Лимит: ${fmt.format(cat.monthlyLimit)} ₽',
-                            style: AppTextStyles.bodySmall
-                                .copyWith(color: AppColors.textSecondary)),
-                      ],
+                  const SizedBox(height: 6),
+                  Text(
+                    cat.title,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 5,
+                      backgroundColor: AppColors.border,
+                      valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                     ),
                   ),
-                  // Иконка карандаша для редактирования
-                  IconButton(
-                    icon: const Icon(Icons.edit,
-                        size: 18, color: AppColors.textSecondary),
-                    onPressed: () {
-                      // Вызываем диалог быстрого редактирования для этой категории
-                      _showQuickEditDialog(context, cat);
-                    },
+                  const SizedBox(height: 5),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${fmt.format(cat.spent)} ₽',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: isOver ? AppColors.expense : AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11,
+                        ),
+                      ),
+                      Text(
+                        '${fmt.format(cat.monthlyLimit)} ₽',
+                        style: AppTextStyles.bodySmall.copyWith(fontSize: 11),
+                      ),
+                    ],
                   ),
                 ],
               ),

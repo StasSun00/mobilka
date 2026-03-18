@@ -1,9 +1,9 @@
 class UserProfile {
-  final String name;
-  final String avatarInitials;
-  final String university;
-  final String faculty;
-  final int yearOfStudy;
+  String name;
+  String avatarInitials;
+  String university;
+  String faculty;
+  int yearOfStudy;
   double monthlyBudget;
 
   UserProfile({

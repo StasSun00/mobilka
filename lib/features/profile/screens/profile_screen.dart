@@ -6,9 +6,93 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../providers/finance_provider.dart';
 import '../../../shared/widgets/tbank_card.dart';
 import './widgets/budget_categories_list.dart';
+import './widgets/monthly_history_card.dart';
+import './widgets/achievements_card.dart';
+import './widgets/financial_score_card.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+
+  void _showEditProfileDialog(BuildContext context, dynamic profile) {
+    final nameCtrl = TextEditingController(text: profile.name as String);
+    final uniCtrl = TextEditingController(text: profile.university as String);
+    final facultyCtrl = TextEditingController(text: profile.faculty as String);
+    final yearCtrl = TextEditingController(text: (profile.yearOfStudy as int).toString());
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Редактировать профиль', style: AppTextStyles.h3),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildField(nameCtrl, 'Имя и фамилия'),
+              const SizedBox(height: 12),
+              _buildField(uniCtrl, 'Университет'),
+              const SizedBox(height: 12),
+              _buildField(facultyCtrl, 'Специальность'),
+              const SizedBox(height: 12),
+              _buildField(yearCtrl, 'Курс', isNumber: true),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final year = int.tryParse(yearCtrl.text);
+              final name = nameCtrl.text.trim();
+              if (name.isNotEmpty && year != null && year > 0) {
+                final parts = name.split(' ').where((p) => p.isNotEmpty).toList();
+                final initials = parts.length >= 2
+                    ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
+                    : parts[0][0].toUpperCase();
+                ctx.read<FinanceProvider>().updateUserProfile(
+                  name: name,
+                  avatarInitials: initials,
+                  university: uniCtrl.text.trim(),
+                  faculty: facultyCtrl.text.trim(),
+                  yearOfStudy: year,
+                );
+                Navigator.pop(ctx);
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryYellow,
+              foregroundColor: AppColors.textOnYellow,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Сохранить'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildField(TextEditingController ctrl, String label, {bool isNumber = false}) {
+    return TextField(
+      controller: ctrl,
+      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+      decoration: InputDecoration(
+        labelText: label,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      ),
+    );
+  }
 
   void _showBudgetDialog(BuildContext context, double current) {
     final controller = TextEditingController(text: current.toInt().toString());
@@ -72,33 +156,48 @@ class ProfileScreen extends StatelessWidget {
             // Шапка профиля
             TBankCard(
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   CircleAvatar(
-                    radius: 30,
+                    radius: 28,
                     backgroundColor: AppColors.primaryYellow,
                     child: Text(
                       profile.avatarInitials,
                       style: const TextStyle(
-                        fontSize: 20,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textOnYellow,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(profile.name, style: AppTextStyles.h3),
-                      Text(
-                        '${profile.university} · ${profile.yearOfStudy} курс',
-                        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-                      ),
-                      Text(
-                        profile.faculty,
-                        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-                      ),
-                    ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          profile.name,
+                          style: AppTextStyles.h3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          '${profile.university} · ${profile.yearOfStudy} курс',
+                          style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          profile.faculty,
+                          style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.textSecondary),
+                    onPressed: () => _showEditProfileDialog(context, profile),
+                    tooltip: 'Редактировать профиль',
                   ),
                 ],
               ),
@@ -115,6 +214,10 @@ class ProfileScreen extends StatelessWidget {
                 Expanded(child: _StatCard(label: 'Операций', value: '${provider.transactions.length}')),
               ],
             ),
+            const SizedBox(height: 12),
+
+            // Финансовый рейтинг
+            FinancialScoreCard(score: provider.financialScore),
             const SizedBox(height: 12),
 
             // Бюджет
@@ -146,9 +249,15 @@ class ProfileScreen extends StatelessWidget {
 
             BudgetCategoriesList(
               categories: provider.budgetCategories,
-              
             ),
+            const SizedBox(height: 20),
 
+            // История по месяцам
+            MonthlyHistoryCard(history: provider.monthlyHistory),
+            const SizedBox(height: 20),
+
+            // Достижения
+            AchievementsCard(achievements: provider.achievements),
             const SizedBox(height: 20),
 
             // О приложении

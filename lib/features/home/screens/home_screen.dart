@@ -130,8 +130,8 @@ class HomeScreen extends StatelessWidget {
               ),
               
               RecommendationsList(
-                recommendations: provider.recommendations,
-                ),
+                tips: provider.recommendations,
+              ),
 
                 const SizedBox(height: 16),
             ],

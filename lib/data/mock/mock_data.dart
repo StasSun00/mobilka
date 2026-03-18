@@ -5,10 +5,10 @@ import '../models/user_profile.dart';
 
 class MockData {
   static UserProfile get userProfile => UserProfile(
-        name: 'Алексей Смирнов',
-        avatarInitials: 'АС',
-        university: 'НИУ ВШЭ',
-        faculty: 'Компьютерные науки',
+        name: 'Рогоза Владислав',
+        avatarInitials: 'РВ',
+        university: 'ОмГТУ',
+        faculty: 'Информационные системы и технологии',
         yearOfStudy: 2,
         monthlyBudget: 30000,
       );
