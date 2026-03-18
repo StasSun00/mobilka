@@ -26,6 +26,7 @@ class _MainNavigationState extends State<MainNavigation> {
           onGoToTransactions: () => _onTabChanged(1),
           onGoToGoals: () => _onTabChanged(3),
           onGoToAnalytics: () => _onTabChanged(2),
+          onGoToProfile: () => _onTabChanged(4),
         ),
         const TransactionsScreen(),
         const AnalyticsScreen(),

@@ -143,32 +143,6 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // Рекомендации
-            Text('Советы навигатора 💡', style: AppTextStyles.h3),
-            const SizedBox(height: 10),
-            ...provider.recommendations.map((tip) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryYellow.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.primaryYellow.withOpacity(0.3)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('💡', style: TextStyle(fontSize: 16)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(tip, style: AppTextStyles.bodyMedium),
-                    ),
-                  ],
-                ),
-              ),
-            )),
-            const SizedBox(height: 20),
-
             // О приложении
             TBankCard(
               child: Row(
