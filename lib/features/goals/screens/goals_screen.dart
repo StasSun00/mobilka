@@ -1,40 +1,276 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../data/models/goal.dart';
+import '../../../providers/finance_provider.dart';
+import '../../../shared/widgets/tbank_card.dart';
+import '../widgets/add_goal_sheet.dart';
 
 class GoalsScreen extends StatelessWidget {
   const GoalsScreen({super.key});
 
+  void _showAddGoalSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const AddGoalSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<FinanceProvider>();
+    final fmt = NumberFormat('#,##0', 'ru_RU');
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text('Цели', style: AppTextStyles.appBarTitle),
+        title: Text('Мои цели', style: AppTextStyles.appBarTitle),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () {},
+            icon: const Icon(Icons.add_rounded),
+            onPressed: () => _showAddGoalSheet(context),
           ),
         ],
       ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-            Icon(Icons.flag_rounded, size: 64, color: AppColors.primaryYellow),
+            // Итоговая карточка накоплений
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.primaryYellow,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Всего накоплено',
+                    style: TextStyle(fontSize: 13, color: AppColors.textOnYellow, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${fmt.format(provider.totalGoalsSaved)} ₽',
+                    style: AppTextStyles.balanceAmount,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'По ${provider.goals.length} целям',
+                    style: TextStyle(fontSize: 13, color: AppColors.textOnYellow.withOpacity(0.7)),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 16),
-            Text('Цели', style: AppTextStyles.h2),
+
+            ...provider.goals.map((goal) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _GoalCard(goal: goal),
+            )),
+
             const SizedBox(height: 8),
-            Text(
-              'Финансовые цели и прогресс',
-              style: AppTextStyles.bodyMedium
-                  .copyWith(color: AppColors.textSecondary),
-              textAlign: TextAlign.center,
+            // Добавить цель
+            GestureDetector(
+              onTap: () => _showAddGoalSheet(context),
+              child: TBankCard(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.add_rounded, color: AppColors.textSecondary),
+                    const SizedBox(width: 8),
+                    Text('Добавить цель', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showAddGoalSheet(context),
+        backgroundColor: AppColors.primaryYellow,
+        foregroundColor: AppColors.textOnYellow,
+        elevation: 0,
+        child: const Icon(Icons.add_rounded),
+      ),
     );
+  }
+}
+
+class _GoalCard extends StatelessWidget {
+  final Goal goal;
+
+  const _GoalCard({required this.goal});
+
+  void _showContribute(BuildContext context) {
+    final controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Пополнить "${goal.title}"', style: AppTextStyles.h3),
+        content: TextField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: 'Сумма',
+            suffixText: '₽',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final amount = double.tryParse(controller.text.replaceAll(',', '.'));
+              if (amount != null && amount > 0) {
+                HapticFeedback.lightImpact();
+                ctx.read<FinanceProvider>().contributeToGoal(goal.id, amount);
+                Navigator.pop(ctx);
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryYellow,
+              foregroundColor: AppColors.textOnYellow,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Добавить'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = NumberFormat('#,##0', 'ru_RU');
+    final percent = (goal.progressPercent * 100).round();
+    final isCompleted = goal.isCompleted;
+
+    return TBankCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(goal.emoji, style: const TextStyle(fontSize: 28)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(goal.title, style: AppTextStyles.h3),
+                    Text(
+                      isCompleted ? 'Цель достигнута! 🎉' : 'До срока: ${_formatDate(goal.targetDate)}',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: isCompleted ? AppColors.income : AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isCompleted
+                      ? AppColors.income.withOpacity(0.1)
+                      : AppColors.primaryYellow.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '$percent%',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isCompleted ? AppColors.income : AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Прогресс бар
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: goal.progressPercent),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOut,
+              builder: (_, value, __) => LinearProgressIndicator(
+                value: value,
+                minHeight: 8,
+                backgroundColor: AppColors.border,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  isCompleted ? AppColors.income : AppColors.primaryYellow,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${fmt.format(goal.currentAmount)} ₽',
+                style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+              ),
+              Text(
+                'из ${fmt.format(goal.targetAmount)} ₽',
+                style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+
+          if (!isCompleted) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Рекомендую откладывать ~${fmt.format(goal.recommendedMonthlySaving)} ₽/мес',
+              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => _showContribute(context),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: AppColors.primaryYellow, width: 1.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                ),
+                child: const Text(
+                  '+ Пополнить',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    final months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 }

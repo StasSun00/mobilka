@@ -1,38 +1,130 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../providers/finance_provider.dart';
+import '../../../data/models/transaction.dart';
+import '../widgets/balance_card.dart';
+import '../widgets/forecast_card.dart';
+import '../widgets/quick_actions_row.dart';
+import '../widgets/recent_transactions_list.dart';
+import '../../transactions/widgets/add_transaction_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final VoidCallback? onGoToTransactions;
+  final VoidCallback? onGoToGoals;
+  final VoidCallback? onGoToAnalytics;
+
+  const HomeScreen({
+    super.key,
+    this.onGoToTransactions,
+    this.onGoToGoals,
+    this.onGoToAnalytics,
+  });
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 6) return 'Доброй ночи';
+    if (hour < 12) return 'Доброе утро';
+    if (hour < 18) return 'Добрый день';
+    return 'Добрый вечер';
+  }
+
+  void _showAddSheet(BuildContext context, TransactionType type) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AddTransactionSheet(initialType: type),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<FinanceProvider>();
+
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text('Главная', style: AppTextStyles.appBarTitle),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {},
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: RefreshIndicator(
+          color: AppColors.primaryYellow,
+          onRefresh: () async {
+            await Future.delayed(const Duration(milliseconds: 500));
+          },
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // Шапка
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${_greeting()},',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        provider.userProfile.name.split(' ').first,
+                        style: AppTextStyles.h2,
+                      ),
+                    ],
+                  ),
+                  CircleAvatar(
+                    backgroundColor: AppColors.primaryYellow,
+                    radius: 22,
+                    child: Text(
+                      provider.userProfile.avatarInitials,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textOnYellow,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // Баланс
+              BalanceCard(
+                balance: provider.totalBalance,
+                monthlyIncome: provider.monthlyIncome,
+                monthlyExpense: provider.monthlyExpense,
+              ),
+              const SizedBox(height: 12),
+
+              // Прогноз
+              ForecastCard(
+                forecast: provider.forecastRemainingAtEndOfMonth,
+                budgetUsedPercent: provider.budgetUsedPercent,
+                budgetRemaining: provider.budgetRemaining,
+                monthlyBudget: provider.monthlyBudget,
+              ),
+              const SizedBox(height: 20),
+
+              // Быстрые действия
+              Text('Быстрые действия', style: AppTextStyles.h3),
+              const SizedBox(height: 12),
+              QuickActionsRow(
+                onAddExpense: () => _showAddSheet(context, TransactionType.expense),
+                onAddIncome: () => _showAddSheet(context, TransactionType.income),
+                onGoToGoals: onGoToGoals ?? () {},
+                onGoToAnalytics: onGoToAnalytics ?? () {},
+              ),
+              const SizedBox(height: 24),
+
+              // Последние транзакции
+              RecentTransactionsList(
+                transactions: provider.recentTransactions,
+                onSeeAll: onGoToTransactions ?? () {},
+              ),
+              const SizedBox(height: 16),
+            ],
           ),
-        ],
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.home_rounded, size: 64, color: AppColors.primaryYellow),
-            const SizedBox(height: 16),
-            Text('Главная', style: AppTextStyles.h2),
-            const SizedBox(height: 8),
-            Text(
-              'Обзор баланса и быстрые действия',
-              style: AppTextStyles.bodyMedium
-                  .copyWith(color: AppColors.textSecondary),
-              textAlign: TextAlign.center,
-            ),
-          ],
         ),
       ),
     );
