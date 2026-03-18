@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../providers/finance_provider.dart';
 import '../../../shared/widgets/tbank_card.dart';
+import './widgets/budget_categories_list.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -141,6 +142,13 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 20),
+
+            BudgetCategoriesList(
+              categories: provider.budgetCategories,
+              
+            ),
+
             const SizedBox(height: 20),
 
             // О приложении

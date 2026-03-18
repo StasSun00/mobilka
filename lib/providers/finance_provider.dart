@@ -161,4 +161,25 @@ class FinanceProvider extends ChangeNotifier {
 
   String generateId() =>
       DateTime.now().millisecondsSinceEpoch.toString();
+  
+  void updateCategoryLimit(BudgetCategory category, double newLimit) {
+    // 1. Находим индекс нужной категории в списке
+    final index = _budgetCategories.indexOf(category);
+    if (index != -1) {
+      // 2. Создаем новую категорию с обновленным лимитом (если модель immutabe)
+      // categories[index] = category.copyWith(limit: newLimit);
+
+      // Или, если модель mutable, просто меняем лимит
+
+    _budgetCategories[index] = BudgetCategory(
+        category: category.category, // Копируем старое
+        monthlyLimit: newLimit, // Устанавливаем новое
+        spent: category.spent, // Копируем старое
+      );
+    
+
+      // 3. Уведомляем слушателей (профиль перерисуется с новым лимитом)
+      notifyListeners();
+    }
+  }
 }
