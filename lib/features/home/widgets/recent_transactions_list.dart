@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../data/models/transaction.dart';
+
+class RecentTransactionsList extends StatelessWidget {
+  final List<Transaction> transactions;
+  final VoidCallback onSeeAll;
+
+  const RecentTransactionsList({
+    super.key,
+    required this.transactions,
+    required this.onSeeAll,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Последние операции', style: AppTextStyles.h3),
+            GestureDetector(
+              onTap: onSeeAll,
+              child: Text(
+                'Все',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ...transactions.map((t) => _TransactionItem(transaction: t)),
+      ],
+    );
+  }
+}
+
+class _TransactionItem extends StatelessWidget {
+  final Transaction transaction;
+
+  const _TransactionItem({required this.transaction});
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = NumberFormat('#,##0', 'ru_RU');
+    final dateStr = DateFormat('d MMM', 'ru_RU').format(transaction.date);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: transaction.category.color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Center(
+              child: Text(
+                transaction.category.emoji,
+                style: const TextStyle(fontSize: 20),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(transaction.title, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w500)),
+                Text(dateStr, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+          Text(
+            '${transaction.isExpense ? '−' : '+'}${fmt.format(transaction.amount)} ₽',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: transaction.isExpense ? AppColors.expense : AppColors.income,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

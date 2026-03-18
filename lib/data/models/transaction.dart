@@ -1,0 +1,140 @@
+import 'package:flutter/material.dart';
+
+enum TransactionType { income, expense }
+
+enum TransactionCategory {
+  // Расходы
+  food,
+  transport,
+  education,
+  entertainment,
+  shopping,
+  housing,
+  health,
+  other,
+  // Доходы
+  scholarship,
+  salary,
+  transfer,
+  freelance,
+}
+
+extension TransactionCategoryExtension on TransactionCategory {
+  String get title {
+    switch (this) {
+      case TransactionCategory.food:
+        return 'Еда и кафе';
+      case TransactionCategory.transport:
+        return 'Транспорт';
+      case TransactionCategory.education:
+        return 'Учёба';
+      case TransactionCategory.entertainment:
+        return 'Развлечения';
+      case TransactionCategory.shopping:
+        return 'Покупки';
+      case TransactionCategory.housing:
+        return 'Жильё';
+      case TransactionCategory.health:
+        return 'Здоровье';
+      case TransactionCategory.other:
+        return 'Прочее';
+      case TransactionCategory.scholarship:
+        return 'Стипендия';
+      case TransactionCategory.salary:
+        return 'Подработка';
+      case TransactionCategory.transfer:
+        return 'Перевод';
+      case TransactionCategory.freelance:
+        return 'Фриланс';
+    }
+  }
+
+  String get emoji {
+    switch (this) {
+      case TransactionCategory.food:
+        return '🍕';
+      case TransactionCategory.transport:
+        return '🚇';
+      case TransactionCategory.education:
+        return '📚';
+      case TransactionCategory.entertainment:
+        return '🎬';
+      case TransactionCategory.shopping:
+        return '🛍️';
+      case TransactionCategory.housing:
+        return '🏠';
+      case TransactionCategory.health:
+        return '💊';
+      case TransactionCategory.other:
+        return '📦';
+      case TransactionCategory.scholarship:
+        return '🎓';
+      case TransactionCategory.salary:
+        return '💼';
+      case TransactionCategory.transfer:
+        return '💸';
+      case TransactionCategory.freelance:
+        return '💻';
+    }
+  }
+
+  Color get color {
+    switch (this) {
+      case TransactionCategory.food:
+        return const Color(0xFFFF6B35);
+      case TransactionCategory.transport:
+        return const Color(0xFF4ECDC4);
+      case TransactionCategory.education:
+        return const Color(0xFF45B7D1);
+      case TransactionCategory.entertainment:
+        return const Color(0xFF96CEB4);
+      case TransactionCategory.shopping:
+        return const Color(0xFFFF8B94);
+      case TransactionCategory.housing:
+        return const Color(0xFFFFDD2D);
+      case TransactionCategory.health:
+        return const Color(0xFFA8E6CF);
+      case TransactionCategory.other:
+        return const Color(0xFFD3D3D3);
+      case TransactionCategory.scholarship:
+        return const Color(0xFF00C853);
+      case TransactionCategory.salary:
+        return const Color(0xFF00C853);
+      case TransactionCategory.transfer:
+        return const Color(0xFF00C853);
+      case TransactionCategory.freelance:
+        return const Color(0xFF00C853);
+    }
+  }
+
+  bool get isIncomeCategory {
+    return this == TransactionCategory.scholarship ||
+        this == TransactionCategory.salary ||
+        this == TransactionCategory.transfer ||
+        this == TransactionCategory.freelance;
+  }
+}
+
+class Transaction {
+  final String id;
+  final TransactionType type;
+  final TransactionCategory category;
+  final double amount;
+  final String title;
+  final String? subtitle;
+  final DateTime date;
+
+  const Transaction({
+    required this.id,
+    required this.type,
+    required this.category,
+    required this.amount,
+    required this.title,
+    this.subtitle,
+    required this.date,
+  });
+
+  bool get isExpense => type == TransactionType.expense;
+  bool get isIncome => type == TransactionType.income;
+  double get signedAmount => isExpense ? -amount : amount;
+}

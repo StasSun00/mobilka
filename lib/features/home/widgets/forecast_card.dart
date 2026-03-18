@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../shared/widgets/tbank_card.dart';
+
+class ForecastCard extends StatelessWidget {
+  final double forecast;
+  final double budgetUsedPercent;
+  final double budgetRemaining;
+  final double monthlyBudget;
+
+  const ForecastCard({
+    super.key,
+    required this.forecast,
+    required this.budgetUsedPercent,
+    required this.budgetRemaining,
+    required this.monthlyBudget,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = NumberFormat('#,##0', 'ru_RU');
+    final isPositive = forecast >= 0;
+    final forecastColor = isPositive ? AppColors.income : AppColors.expense;
+    final progressColor = budgetUsedPercent > 0.8 ? AppColors.expense : AppColors.primaryYellow;
+
+    return TBankCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.insights_rounded, size: 18, color: AppColors.textSecondary),
+              const SizedBox(width: 6),
+              Text('Прогноз на конец месяца', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${isPositive ? '+' : '−'}${fmt.format(forecast.abs())} ₽',
+                style: AppTextStyles.h2.copyWith(color: forecastColor),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isPositive
+                      ? AppColors.income.withOpacity(0.1)
+                      : AppColors.expense.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  isPositive ? 'В норме' : 'Превышение',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: forecastColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'При текущем темпе трат',
+            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Бюджет: ${fmt.format(monthlyBudget)} ₽',
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              ),
+              Text(
+                'Осталось: ${fmt.format(budgetRemaining)} ₽',
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: budgetUsedPercent > 0.8 ? AppColors.expense : AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: budgetUsedPercent),
+              duration: const Duration(milliseconds: 800),
+              curve: Curves.easeOut,
+              builder: (_, value, __) => LinearProgressIndicator(
+                value: value,
+                minHeight: 6,
+                backgroundColor: AppColors.border,
+                valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

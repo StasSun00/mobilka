@@ -1,0 +1,275 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../data/models/transaction.dart';
+import '../../../providers/finance_provider.dart';
+
+class AddTransactionSheet extends StatefulWidget {
+  final TransactionType initialType;
+
+  const AddTransactionSheet({
+    super.key,
+    this.initialType = TransactionType.expense,
+  });
+
+  @override
+  State<AddTransactionSheet> createState() => _AddTransactionSheetState();
+}
+
+class _AddTransactionSheetState extends State<AddTransactionSheet> {
+  late TransactionType _type;
+  TransactionCategory _category = TransactionCategory.food;
+  final _amountController = TextEditingController();
+  final _titleController = TextEditingController();
+
+  static const _expenseCategories = [
+    TransactionCategory.food,
+    TransactionCategory.transport,
+    TransactionCategory.education,
+    TransactionCategory.entertainment,
+    TransactionCategory.shopping,
+    TransactionCategory.housing,
+    TransactionCategory.health,
+    TransactionCategory.other,
+  ];
+
+  static const _incomeCategories = [
+    TransactionCategory.scholarship,
+    TransactionCategory.salary,
+    TransactionCategory.transfer,
+    TransactionCategory.freelance,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _type = widget.initialType;
+    _category = _type == TransactionType.expense
+        ? TransactionCategory.food
+        : TransactionCategory.scholarship;
+  }
+
+  List<TransactionCategory> get _categories =>
+      _type == TransactionType.expense ? _expenseCategories : _incomeCategories;
+
+  void _submit() {
+    final amount = double.tryParse(_amountController.text.replaceAll(',', '.'));
+    if (amount == null || amount <= 0) return;
+    final title = _titleController.text.trim().isEmpty
+        ? _category.title
+        : _titleController.text.trim();
+
+    final t = Transaction(
+      id: context.read<FinanceProvider>().generateId(),
+      type: _type,
+      category: _category,
+      amount: amount,
+      title: title,
+      date: DateTime.now(),
+    );
+    HapticFeedback.lightImpact();
+    context.read<FinanceProvider>().addTransaction(t);
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Handle
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('Новая операция', style: AppTextStyles.h3),
+            const SizedBox(height: 16),
+
+            // Тип
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  _TypeTab(
+                    label: 'Расход',
+                    selected: _type == TransactionType.expense,
+                    onTap: () => setState(() {
+                      _type = TransactionType.expense;
+                      _category = TransactionCategory.food;
+                    }),
+                  ),
+                  _TypeTab(
+                    label: 'Доход',
+                    selected: _type == TransactionType.income,
+                    onTap: () => setState(() {
+                      _type = TransactionType.income;
+                      _category = TransactionCategory.scholarship;
+                    }),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Сумма
+            TextField(
+              controller: _amountController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: AppTextStyles.h2,
+              decoration: InputDecoration(
+                hintText: '0',
+                hintStyle: AppTextStyles.h2.copyWith(color: AppColors.textSecondary),
+                suffixText: '₽',
+                suffixStyle: AppTextStyles.h2.copyWith(color: AppColors.textSecondary),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2),
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Название
+            TextField(
+              controller: _titleController,
+              style: AppTextStyles.bodyLarge,
+              decoration: InputDecoration(
+                hintText: 'Описание (необязательно)',
+                hintStyle: AppTextStyles.bodyLarge.copyWith(color: AppColors.textSecondary),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2),
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Категория
+            Text('Категория', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _categories.map((cat) {
+                final selected = _category == cat;
+                return GestureDetector(
+                  onTap: () => setState(() => _category = cat),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: selected ? AppColors.primaryYellow : AppColors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: selected
+                          ? null
+                          : Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(cat.emoji, style: const TextStyle(fontSize: 16)),
+                        const SizedBox(width: 4),
+                        Text(
+                          cat.title,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                            color: selected ? AppColors.textOnYellow : AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 20),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _submit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryYellow,
+                  foregroundColor: AppColors.textOnYellow,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 0,
+                ),
+                child: Text('Добавить', style: AppTextStyles.buttonText),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TypeTab extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _TypeTab({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primaryYellow : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                color: selected ? AppColors.textOnYellow : AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
