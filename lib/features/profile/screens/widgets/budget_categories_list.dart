@@ -6,10 +6,18 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../data/models/budget_category.dart';
 import '../../../../providers/finance_provider.dart';
 
-class BudgetCategoriesList extends StatelessWidget {
+class BudgetCategoriesList extends StatefulWidget {
   final List<BudgetCategory> categories;
 
   const BudgetCategoriesList({super.key, required this.categories});
+
+  @override
+  State<BudgetCategoriesList> createState() => _BudgetCategoriesListState();
+}
+
+class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
+  static const int _initialCount = 4;
+  bool _showAll = false;
 
   void _showQuickEditDialog(BuildContext context, BudgetCategory category) {
     final controller = TextEditingController(text: category.monthlyLimit.toInt().toString());
@@ -78,6 +86,9 @@ class BudgetCategoriesList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat('#,##0', 'ru_RU');
+    final categories = widget.categories;
+    final visibleCount = _showAll ? categories.length : _initialCount.clamp(0, categories.length);
+    final hasMore = categories.length > _initialCount;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,7 +104,7 @@ class BudgetCategoriesList extends StatelessWidget {
             crossAxisSpacing: 8,
             mainAxisSpacing: 8,
           ),
-          itemCount: categories.length,
+          itemCount: visibleCount,
           itemBuilder: (ctx, index) {
             final cat = categories[index];
             final isOver = cat.isOverBudget;
@@ -182,6 +193,41 @@ class BudgetCategoriesList extends StatelessWidget {
             );
           },
         ),
+        if (hasMore) ...[
+          const SizedBox(height: 8),
+          GestureDetector(
+            onTap: () => setState(() => _showAll = !_showAll),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    _showAll
+                        ? 'Свернуть'
+                        : 'Показать все ${categories.length} категорий',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  AnimatedRotation(
+                    turns: _showAll ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: const Icon(Icons.keyboard_arrow_down, size: 16, color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

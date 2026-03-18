@@ -5,10 +5,18 @@ import '../../../data/models/financial_tip.dart';
 
 class RecommendationsList extends StatefulWidget {
   final List<FinancialTip> tips;
+  final VoidCallback? onGoToGoals;
+  final VoidCallback? onGoToProfile;
+  final VoidCallback? onGoToAnalytics;
+  final VoidCallback? onGoToTransactions;
 
   const RecommendationsList({
     super.key,
     required this.tips,
+    this.onGoToGoals,
+    this.onGoToProfile,
+    this.onGoToAnalytics,
+    this.onGoToTransactions,
   });
 
   @override
@@ -17,6 +25,23 @@ class RecommendationsList extends StatefulWidget {
 
 class _RecommendationsListState extends State<RecommendationsList> {
   final Set<int> _expandedIndices = {};
+
+  void _handleAction(String? route) {
+    switch (route) {
+      case 'goals':
+        widget.onGoToGoals?.call();
+        break;
+      case 'profile':
+        widget.onGoToProfile?.call();
+        break;
+      case 'analytics':
+        widget.onGoToAnalytics?.call();
+        break;
+      case 'transactions':
+        widget.onGoToTransactions?.call();
+        break;
+    }
+  }
 
   Color _bgColor(TipCategory category) {
     switch (category) {
@@ -112,12 +137,37 @@ class _RecommendationsListState extends State<RecommendationsList> {
                       firstChild: const SizedBox.shrink(),
                       secondChild: Padding(
                         padding: const EdgeInsets.only(top: 10),
-                        child: Text(
-                          tip.detail,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textPrimary,
-                            height: 1.5,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tip.detail,
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.textPrimary,
+                                height: 1.5,
+                              ),
+                            ),
+                            if (tip.actionLabel != null && tip.actionRoute != null) ...[
+                              const SizedBox(height: 10),
+                              GestureDetector(
+                                onTap: () => _handleAction(tip.actionRoute),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryYellow,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    tip.actionLabel!,
+                                    style: AppTextStyles.bodySmall.copyWith(
+                                      color: AppColors.textOnYellow,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                       crossFadeState: isExpanded

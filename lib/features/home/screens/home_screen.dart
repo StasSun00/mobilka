@@ -131,6 +131,10 @@ class HomeScreen extends StatelessWidget {
               
               RecommendationsList(
                 tips: provider.recommendations,
+                onGoToGoals: onGoToGoals,
+                onGoToProfile: onGoToProfile,
+                onGoToAnalytics: onGoToAnalytics,
+                onGoToTransactions: onGoToTransactions,
               ),
 
                 const SizedBox(height: 16),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models/transaction.dart';
 import '../data/models/goal.dart';
@@ -117,19 +118,32 @@ class FinanceProvider extends ChangeNotifier {
 
   List<Map<String, dynamic>> get monthlyHistory => MockData.monthlyHistory;
 
+  double get weeklyExpense {
+    final weekAgo = DateTime.now().subtract(const Duration(days: 7));
+    return _transactions
+        .where((t) => t.isExpense && t.date.isAfter(weekAgo))
+        .fold(0.0, (sum, t) => sum + t.amount);
+  }
+
+  int get warningTipsCount =>
+      recommendations.where((t) => t.category == TipCategory.warning).length;
+
   List<FinancialTip> get recommendations {
-    final tips = <FinancialTip>[];
+    final warnings = <FinancialTip>[];
+    final others = <FinancialTip>[];
 
     if (budgetUsedPercent > 0.9) {
-      tips.add(FinancialTip(
+      warnings.add(FinancialTip(
         icon: '⚠️',
         title: 'Бюджет на исходе',
         detail: 'Вы потратили ${(budgetUsedPercent * 100).round()}% месячного бюджета. '
             'Осталось всего ${budgetRemaining.round()} ₽ — будьте осторожны с расходами до конца месяца.',
         category: TipCategory.warning,
+        actionLabel: 'Изменить лимиты',
+        actionRoute: 'profile',
       ));
     } else if (budgetUsedPercent > 0.7) {
-      tips.add(FinancialTip(
+      others.add(FinancialTip(
         icon: '📊',
         title: 'Бюджет под контролем',
         detail: 'Потрачено ${(budgetUsedPercent * 100).round()}% месячного бюджета. '
@@ -139,15 +153,17 @@ class FinanceProvider extends ChangeNotifier {
     }
 
     if (forecastRemainingAtEndOfMonth < 0) {
-      tips.add(FinancialTip(
+      warnings.add(FinancialTip(
         icon: '🔴',
         title: 'Прогноз: превышение бюджета',
         detail: 'При текущем темпе трат вы превысите бюджет на ${(-forecastRemainingAtEndOfMonth).round()} ₽. '
             'Средний расход в день: ${dailyAverageExpense.round()} ₽. Постарайтесь сократить необязательные траты.',
         category: TipCategory.warning,
+        actionLabel: 'Посмотреть аналитику',
+        actionRoute: 'analytics',
       ));
     } else {
-      tips.add(FinancialTip(
+      others.add(FinancialTip(
         icon: '✅',
         title: 'Прогноз: всё идёт хорошо',
         detail: 'К концу месяца останется ~${forecastRemainingAtEndOfMonth.round()} ₽. '
@@ -158,48 +174,67 @@ class FinanceProvider extends ChangeNotifier {
 
     final overBudgetCats = _budgetCategories.where((c) => c.isOverBudget).toList();
     for (final cat in overBudgetCats) {
-      tips.add(FinancialTip(
+      warnings.add(FinancialTip(
         icon: '🔴',
         title: 'Превышен лимит: ${cat.title}',
         detail: 'Вы превысили лимит категории "${cat.title}" на ${(cat.spent - cat.monthlyLimit).round()} ₽ '
             '(потрачено ${cat.spent.round()} ₽ из ${cat.monthlyLimit.round()} ₽). '
             'Рекомендуем пересмотреть лимит или сократить траты в этой категории.',
         category: TipCategory.warning,
+        actionLabel: 'Изменить лимит',
+        actionRoute: 'profile',
       ));
     }
 
     if (_goals.isNotEmpty) {
       final tripGoal = _goals.firstWhere((g) => g.id == 'g2', orElse: () => _goals.first);
-      tips.add(FinancialTip(
+      others.add(FinancialTip(
         icon: '🎯',
-        title: '${tripGoal.title}: ${(tripGoal.progressPercent * 100).round()}% выполнено',
+        title: '${tripGoal.title}: ${(tripGoal.progressPercent * 100).round()}%',
         detail: 'До цели осталось ${tripGoal.remaining.round()} ₽. '
             'Рекомендуемый ежемесячный взнос: ~${tripGoal.recommendedMonthlySaving.round()} ₽/мес. '
             'Срок: до ${tripGoal.targetDate.month}.${tripGoal.targetDate.year}.',
         category: TipCategory.goal,
+        actionLabel: 'Пополнить цель',
+        actionRoute: 'goals',
       ));
 
       final macbookGoal = _goals.firstWhere((g) => g.id == 'g1', orElse: () => _goals.first);
-      tips.add(FinancialTip(
+      others.add(FinancialTip(
         icon: '💰',
-        title: 'Накопления: ${macbookGoal.title}',
-        detail: 'Для достижения цели "${macbookGoal.title}" откладывайте ~${macbookGoal.recommendedMonthlySaving.round()} ₽/мес. '
-            'Уже накоплено: ${macbookGoal.currentAmount.round()} ₽ из ${macbookGoal.targetAmount.round()} ₽ '
-            '(${(macbookGoal.progressPercent * 100).round()}%).',
+        title: '${macbookGoal.title}: ${(macbookGoal.progressPercent * 100).round()}%',
+        detail: 'Откладывайте ~${macbookGoal.recommendedMonthlySaving.round()} ₽/мес. '
+            'Накоплено: ${macbookGoal.currentAmount.round()} ₽ из ${macbookGoal.targetAmount.round()} ₽.',
         category: TipCategory.goal,
+        actionLabel: 'Пополнить цель',
+        actionRoute: 'goals',
       ));
     }
 
-    tips.add(FinancialTip(
+    // Еженедельный итог — по воскресеньям (или всегда если есть данные за неделю)
+    if (DateTime.now().weekday == DateTime.sunday || weeklyExpense > 0) {
+      others.add(FinancialTip(
+        icon: '📅',
+        title: 'Итог недели: ${NumberFormat('#,##0', 'ru_RU').format(weeklyExpense)} ₽',
+        detail: 'За последние 7 дней вы потратили ${NumberFormat('#,##0', 'ru_RU').format(weeklyExpense)} ₽. '
+            'Это ${dailyAverageExpense > 0 ? (weeklyExpense / (dailyAverageExpense * 7) * 100).round() : 100}% '
+            'от прогнозируемого недельного расхода.',
+        category: TipCategory.info,
+        actionLabel: 'Все транзакции',
+        actionRoute: 'transactions',
+      ));
+    }
+
+    others.add(FinancialTip(
       icon: '💡',
       title: 'Правило 50/30/20',
-      detail: 'Ваш средний расход в день: ${dailyAverageExpense.round()} ₽. '
-          'Финансовое правило 50/30/20: 50% дохода — на обязательные нужды (жильё, еда, транспорт), '
-          '30% — на желания (развлечения, кафе), 20% — на накопления и цели.',
+      detail: 'Средний расход в день: ${dailyAverageExpense.round()} ₽. '
+          'Правило: 50% дохода — нужды (жильё, еда, транспорт), '
+          '30% — желания (развлечения, кафе), 20% — накопления и цели.',
       category: TipCategory.info,
     ));
 
-    return tips;
+    return [...warnings, ...others];
   }
 
   int get financialScore {

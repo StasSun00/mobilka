@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../shared/widgets/app_bottom_nav_bar.dart';
+import '../providers/finance_provider.dart';
 import '../features/home/screens/home_screen.dart';
 import '../features/transactions/screens/transactions_screen.dart';
 import '../features/analytics/screens/analytics_screen.dart';
@@ -44,6 +46,7 @@ class _MainNavigationState extends State<MainNavigation> {
       bottomNavigationBar: AppBottomNavBar(
         currentIndex: _currentIndex,
         onTap: _onTabChanged,
+        warningCount: context.watch<FinanceProvider>().warningTipsCount,
       ),
     );
   }

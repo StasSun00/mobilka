@@ -5,11 +5,13 @@ import '../../core/theme/app_text_styles.dart';
 class AppBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
+  final int warningCount;
 
   const AppBottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.warningCount = 0,
   });
 
   static const List<_NavItem> _items = [
@@ -60,6 +62,7 @@ class AppBottomNavBar extends StatelessWidget {
                 item: _items[index],
                 isActive: index == currentIndex,
                 onTap: () => onTap(index),
+                badgeCount: index == 0 && currentIndex != 0 ? warningCount : 0,
               ),
             ),
           ),
@@ -73,11 +76,13 @@ class _NavBarItem extends StatelessWidget {
   final _NavItem item;
   final bool isActive;
   final VoidCallback onTap;
+  final int badgeCount;
 
   const _NavBarItem({
     required this.item,
     required this.isActive,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   @override
@@ -101,12 +106,40 @@ class _NavBarItem extends StatelessWidget {
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            Icon(
-              isActive ? item.activeIcon : item.icon,
-              color: isActive
-                  ? AppColors.navBarActiveIcon
-                  : AppColors.navBarInactiveIcon,
-              size: 24,
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  isActive ? item.activeIcon : item.icon,
+                  color: isActive
+                      ? AppColors.navBarActiveIcon
+                      : AppColors.navBarInactiveIcon,
+                  size: 24,
+                ),
+                if (badgeCount > 0)
+                  Positioned(
+                    top: -4,
+                    right: -6,
+                    child: Container(
+                      width: 16,
+                      height: 16,
+                      decoration: const BoxDecoration(
+                        color: AppColors.expense,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          badgeCount > 9 ? '9+' : '$badgeCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 2),
             Text(
