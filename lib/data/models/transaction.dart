@@ -163,17 +163,17 @@ extension TransactionCategoryExtension on TransactionCategory {
       case TransactionCategory.other:
         return const Color(0xFFD3D3D3);
       case TransactionCategory.scholarship:
-        return const Color(0xFF00C853);
+        return const Color(0xFF00C853); // яркий зелёный
       case TransactionCategory.salary:
-        return const Color(0xFF00C853);
+        return const Color(0xFF00897B); // тёмно-бирюзовый
       case TransactionCategory.transfer:
-        return const Color(0xFF00C853);
+        return const Color(0xFF43A047); // средний зелёный
       case TransactionCategory.freelance:
-        return const Color(0xFF00C853);
+        return const Color(0xFF00BCD4); // циан
       case TransactionCategory.gift:
-        return const Color(0xFF00C853);
+        return const Color(0xFF8BC34A); // лаймовый
       case TransactionCategory.cashback:
-        return const Color(0xFF00C853);
+        return const Color(0xFFFF8F00); // янтарный
     }
   }
 
