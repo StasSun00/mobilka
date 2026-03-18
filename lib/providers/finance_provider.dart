@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models/transaction.dart';
 import '../data/models/goal.dart';
 import '../data/models/budget_category.dart';
@@ -11,12 +13,40 @@ class FinanceProvider extends ChangeNotifier {
   late List<Goal> _goals;
   late List<BudgetCategory> _budgetCategories;
   late UserProfile _userProfile;
+  bool _initialized = false;
+
+  bool get initialized => _initialized;
 
   FinanceProvider() {
     _transactions = List.from(MockData.transactions);
     _goals = List.from(MockData.goals);
     _budgetCategories = List.from(MockData.budgetCategories);
     _userProfile = MockData.userProfile;
+  }
+
+  Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final txJson = prefs.getString('transactions');
+    if (txJson != null) {
+      final list = jsonDecode(txJson) as List;
+      _transactions = list.map((e) => Transaction.fromJson(e as Map<String, dynamic>)).toList();
+    }
+
+    final goalsJson = prefs.getString('goals');
+    if (goalsJson != null) {
+      final list = jsonDecode(goalsJson) as List;
+      _goals = list.map((e) => Goal.fromJson(e as Map<String, dynamic>)).toList();
+    }
+
+    _initialized = true;
+    notifyListeners();
+  }
+
+  Future<void> _persist() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('transactions', jsonEncode(_transactions.map((t) => t.toJson()).toList()));
+    await prefs.setString('goals', jsonEncode(_goals.map((g) => g.toJson()).toList()));
   }
 
   // --- Геттеры ---
@@ -126,7 +156,6 @@ class FinanceProvider extends ChangeNotifier {
   // --- Мутации ---
   void addTransaction(Transaction transaction) {
     _transactions.insert(0, transaction);
-    // Обновить бюджетную категорию если это расход
     if (transaction.isExpense) {
       final catIndex = _budgetCategories
           .indexWhere((c) => c.category == transaction.category);
@@ -135,9 +164,14 @@ class FinanceProvider extends ChangeNotifier {
       }
     }
     notifyListeners();
+    _persist();
   }
 
-  void contributeToGoal(String goalId, double amount) {
+  /// Возвращает null при успехе, или строку с ошибкой
+  String? contributeToGoal(String goalId, double amount) {
+    if (amount > totalBalance) {
+      return 'Недостаточно средств на балансе';
+    }
     final index = _goals.indexWhere((g) => g.id == goalId);
     if (index != -1) {
       _goals[index].currentAmount =
@@ -146,12 +180,21 @@ class FinanceProvider extends ChangeNotifier {
         _goals[index].status = GoalStatus.completed;
       }
       notifyListeners();
+      _persist();
     }
+    return null;
   }
 
   void addGoal(Goal goal) {
     _goals.add(goal);
     notifyListeners();
+    _persist();
+  }
+
+  void deleteGoal(String goalId) {
+    _goals.removeWhere((g) => g.id == goalId);
+    notifyListeners();
+    _persist();
   }
 
   void updateMonthlyBudget(double amount) {

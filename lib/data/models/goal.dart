@@ -31,4 +31,24 @@ class Goal {
   }
 
   double get recommendedMonthlySaving => remaining / monthsLeft;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'emoji': emoji,
+        'targetAmount': targetAmount,
+        'currentAmount': currentAmount,
+        'targetDate': targetDate.toIso8601String(),
+        'status': status.name,
+      };
+
+  factory Goal.fromJson(Map<String, dynamic> json) => Goal(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        emoji: json['emoji'] as String,
+        targetAmount: (json['targetAmount'] as num).toDouble(),
+        currentAmount: (json['currentAmount'] as num).toDouble(),
+        targetDate: DateTime.parse(json['targetDate'] as String),
+        status: GoalStatus.values.firstWhere((e) => e.name == json['status'], orElse: () => GoalStatus.active),
+      );
 }

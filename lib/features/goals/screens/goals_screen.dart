@@ -8,6 +8,7 @@ import '../../../data/models/goal.dart';
 import '../../../providers/finance_provider.dart';
 import '../../../shared/widgets/tbank_card.dart';
 import '../widgets/add_goal_sheet.dart';
+import '../widgets/goal_detail_sheet.dart';
 
 class GoalsScreen extends StatelessWidget {
   const GoalsScreen({super.key});
@@ -30,12 +31,6 @@ class GoalsScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text('Мои цели', style: AppTextStyles.appBarTitle),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_rounded),
-            onPressed: () => _showAddGoalSheet(context),
-          ),
-        ],
       ),
       body: SafeArea(
         child: ListView(
@@ -110,161 +105,206 @@ class _GoalCard extends StatelessWidget {
 
   const _GoalCard({required this.goal});
 
-  void _showContribute(BuildContext context) {
+  void _showContribute(BuildContext context, double balance) {
     final controller = TextEditingController();
+    String? errorText;
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('Пополнить "${goal.title}"', style: AppTextStyles.h3),
-        content: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          autofocus: true,
-          decoration: InputDecoration(
-            hintText: 'Сумма',
-            suffixText: '₽',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text('Пополнить "${goal.title}"', style: AppTextStyles.h3),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                autofocus: true,
+                onChanged: (_) {
+                  if (errorText != null) setState(() => errorText = null);
+                },
+                decoration: InputDecoration(
+                  hintText: 'Сумма',
+                  suffixText: '₽',
+                  errorText: errorText,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Доступно: ${NumberFormat('#,##0', 'ru_RU').format(balance)} ₽',
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final amount = double.tryParse(controller.text.replaceAll(',', '.'));
-              if (amount != null && amount > 0) {
-                HapticFeedback.lightImpact();
-                ctx.read<FinanceProvider>().contributeToGoal(goal.id, amount);
-                Navigator.pop(ctx);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryYellow,
-              foregroundColor: AppColors.textOnYellow,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
             ),
-            child: const Text('Добавить'),
-          ),
-        ],
+            ElevatedButton(
+              onPressed: () {
+                final amount = double.tryParse(controller.text.replaceAll(',', '.'));
+                if (amount == null || amount <= 0) {
+                  setState(() => errorText = 'Введите корректную сумму');
+                  return;
+                }
+                final error = ctx.read<FinanceProvider>().contributeToGoal(goal.id, amount);
+                if (error != null) {
+                  setState(() => errorText = error);
+                  return;
+                }
+                HapticFeedback.lightImpact();
+                Navigator.pop(ctx);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryYellow,
+                foregroundColor: AppColors.textOnYellow,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: const Text('Добавить'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showDetail(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => DraggableScrollableSheet(
+        initialChildSize: 0.85,
+        minChildSize: 0.5,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (_, scrollController) => GoalDetailSheet(goal: goal),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<FinanceProvider>();
+    final balance = provider.totalBalance;
     final fmt = NumberFormat('#,##0', 'ru_RU');
     final percent = (goal.progressPercent * 100).round();
     final isCompleted = goal.isCompleted;
 
-    return TBankCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(goal.emoji, style: const TextStyle(fontSize: 28)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(goal.title, style: AppTextStyles.h3),
-                    Text(
-                      isCompleted ? 'Цель достигнута! 🎉' : 'До срока: ${_formatDate(goal.targetDate)}',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: isCompleted ? AppColors.income : AppColors.textSecondary,
+    return GestureDetector(
+      onTap: () => _showDetail(context),
+      child: TBankCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(goal.emoji, style: const TextStyle(fontSize: 28)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(goal.title, style: AppTextStyles.h3),
+                      Text(
+                        isCompleted ? 'Цель достигнута! 🎉' : 'До срока: ${_formatDate(goal.targetDate)}',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: isCompleted ? AppColors.income : AppColors.textSecondary,
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isCompleted
+                        ? AppColors.income.withOpacity(0.1)
+                        : AppColors.primaryYellow.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$percent%',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: isCompleted ? AppColors.income : AppColors.textPrimary,
                     ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isCompleted
-                      ? AppColors.income.withOpacity(0.1)
-                      : AppColors.primaryYellow.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '$percent%',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: isCompleted ? AppColors.income : AppColors.textPrimary,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Прогресс бар
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: goal.progressPercent),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeOut,
-              builder: (_, value, __) => LinearProgressIndicator(
-                value: value,
-                minHeight: 8,
-                backgroundColor: AppColors.border,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  isCompleted ? AppColors.income : AppColors.primaryYellow,
-                ),
-              ),
+              ],
             ),
-          ),
-          const SizedBox(height: 10),
+            const SizedBox(height: 14),
 
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${fmt.format(goal.currentAmount)} ₽',
-                style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
-              ),
-              Text(
-                'из ${fmt.format(goal.targetAmount)} ₽',
-                style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
-              ),
-            ],
-          ),
-
-          if (!isCompleted) ...[
-            const SizedBox(height: 6),
-            Text(
-              'Рекомендую откладывать ~${fmt.format(goal.recommendedMonthlySaving)} ₽/мес',
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () => _showContribute(context),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.primaryYellow, width: 1.5),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                ),
-                child: const Text(
-                  '+ Пополнить',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+            // Прогресс бар
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: goal.progressPercent),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOut,
+                builder: (_, value, __) => LinearProgressIndicator(
+                  value: value,
+                  minHeight: 8,
+                  backgroundColor: AppColors.border,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    isCompleted ? AppColors.income : AppColors.primaryYellow,
                   ),
                 ),
               ),
             ),
+            const SizedBox(height: 10),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${fmt.format(goal.currentAmount)} ₽',
+                  style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  'из ${fmt.format(goal.targetAmount)} ₽',
+                  style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+
+            if (!isCompleted) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Рекомендую откладывать ~${fmt.format(goal.recommendedMonthlySaving)} ₽/мес',
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => _showContribute(context, balance),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.primaryYellow, width: 1.5),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                  child: const Text(
+                    '+ Пополнить',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

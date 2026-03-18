@@ -209,4 +209,24 @@ class Transaction {
   bool get isExpense => type == TransactionType.expense;
   bool get isIncome => type == TransactionType.income;
   double get signedAmount => isExpense ? -amount : amount;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'type': type.name,
+        'category': category.name,
+        'amount': amount,
+        'title': title,
+        'subtitle': subtitle,
+        'date': date.toIso8601String(),
+      };
+
+  factory Transaction.fromJson(Map<String, dynamic> json) => Transaction(
+        id: json['id'] as String,
+        type: TransactionType.values.firstWhere((e) => e.name == json['type']),
+        category: TransactionCategory.values.firstWhere((e) => e.name == json['category']),
+        amount: (json['amount'] as num).toDouble(),
+        title: json['title'] as String,
+        subtitle: json['subtitle'] as String?,
+        date: DateTime.parse(json['date'] as String),
+      );
 }

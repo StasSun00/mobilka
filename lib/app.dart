@@ -10,10 +10,12 @@ class StudentFinancialNavigatorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => FinanceProvider()),
-      ],
+    return ChangeNotifierProvider(
+      create: (_) {
+        final provider = FinanceProvider();
+        provider.init();
+        return provider;
+      },
       child: MaterialApp(
         title: 'Финансовый навигатор студента',
         debugShowCheckedModeBanner: false,
