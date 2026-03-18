@@ -86,14 +86,19 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color.fromARGB(255, 18, 18, 18) : Colors.white;
+    final bgButColor = isDark ? const Color.fromARGB(255, 42, 42, 42) : const Color.fromARGB(255, 238, 238, 238);
+    final textColor = isDark ? const Color.fromARGB(255, 206, 206, 206) : Colors.black;
+
     return SingleChildScrollView(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: bgColor,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -106,19 +111,19 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: AppColors.primaryYellow,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            Text('Новая операция', style: AppTextStyles.h3),
+            Text('Новая операция', style: AppTextStyles.h3.copyWith(color: textColor)),
             const SizedBox(height: 16),
 
             // Тип
             Container(
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: bgButColor,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -148,7 +153,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
             TextField(
               controller: _amountController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: AppTextStyles.h2,
+              style: AppTextStyles.h2.copyWith(color: textColor),
               decoration: InputDecoration(
                 hintText: '0',
                 hintStyle: AppTextStyles.h2.copyWith(color: AppColors.textSecondary),
@@ -170,7 +175,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
             // Название
             TextField(
               controller: _titleController,
-              style: AppTextStyles.bodyLarge,
+              style: AppTextStyles.bodyLarge.copyWith(color: textColor),
               decoration: InputDecoration(
                 hintText: 'Описание (необязательно)',
                 hintStyle: AppTextStyles.bodyLarge.copyWith(color: AppColors.textSecondary),
@@ -188,7 +193,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
             const SizedBox(height: 16),
 
             // Категория
-            Text('Категория', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+            Text('Категория', style: AppTextStyles.bodySmall.copyWith(color: textColor)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -200,11 +205,11 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: selected ? AppColors.primaryYellow : AppColors.surface,
+                      color: selected ? AppColors.primaryYellow : bgButColor,
                       borderRadius: BorderRadius.circular(10),
                       border: selected
                           ? null
-                          : Border.all(color: AppColors.border),
+                          : Border.all(color: const Color.fromARGB(255, 58, 58, 58)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -216,7 +221,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                            color: selected ? AppColors.textOnYellow : AppColors.textPrimary,
+                            color: selected ? AppColors.textOnYellow : textColor,
                           ),
                         ),
                       ],

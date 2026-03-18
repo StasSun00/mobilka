@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models/transaction.dart';
 import '../data/models/goal.dart';
@@ -13,6 +14,7 @@ class FinanceProvider extends ChangeNotifier {
   late List<Goal> _goals;
   late List<BudgetCategory> _budgetCategories;
   late UserProfile _userProfile;
+  ThemeMode _themeMode = ThemeMode.system;
   bool _initialized = false;
 
   bool get initialized => _initialized;
@@ -54,6 +56,7 @@ class FinanceProvider extends ChangeNotifier {
   List<Goal> get goals => List.unmodifiable(_goals);
   List<BudgetCategory> get budgetCategories => List.unmodifiable(_budgetCategories);
   UserProfile get userProfile => _userProfile;
+  ThemeMode get themeMode => _themeMode;
 
   double get monthlyBudget => _userProfile.monthlyBudget;
 
@@ -225,4 +228,9 @@ class FinanceProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  void setThemeMode(ThemeMode mode) {
+  _themeMode = mode;
+  notifyListeners(); // Это заставит всё приложение перерисоваться в новых цветах
+}
 }

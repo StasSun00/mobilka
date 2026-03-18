@@ -68,6 +68,9 @@ class GoalDetailSheet extends StatelessWidget {
   }
 
   void _confirmDelete(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -77,7 +80,7 @@ class GoalDetailSheet extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text('Отмена', style: TextStyle(color: textColor)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -99,6 +102,9 @@ class GoalDetailSheet extends StatelessWidget {
   }
 
   void _showContribute(BuildContext context, double balance) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+
     final controller = TextEditingController();
     String? errorText;
 
@@ -107,7 +113,7 @@ class GoalDetailSheet extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text('Пополнить "${goal.title}"', style: AppTextStyles.h3),
+          title: Text('Пополнить "${goal.title}"', style: AppTextStyles.h3.copyWith(color: textColor)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,19 +136,19 @@ class GoalDetailSheet extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 'Доступно: ${NumberFormat('#,##0', 'ru_RU').format(balance)} ₽',
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
               ),
               if (goal.remaining > 0)
                 Text(
                   'До цели: ${NumberFormat('#,##0', 'ru_RU').format(goal.remaining)} ₽',
-                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                  style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
                 ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+              child: Text('Отмена', style: TextStyle(color: textColor)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -176,6 +182,11 @@ class GoalDetailSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final bgColor = isDark ? const Color.fromARGB(255, 19, 19, 19) : Colors.white;
+    final bgPolColor = isDark ? const Color.fromARGB(255, 41, 41, 41) : const Color.fromARGB(255, 241, 241, 241);
+
     final provider = context.watch<FinanceProvider>();
     // Найдём актуальное состояние цели из провайдера
     final currentGoal = provider.goals.firstWhere((g) => g.id == goal.id, orElse: () => goal);
@@ -187,8 +198,8 @@ class GoalDetailSheet extends StatelessWidget {
     final tips = _getTips(currentGoal, balance);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: bgColor,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -204,14 +215,14 @@ class GoalDetailSheet extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.border,
+                    color: AppColors.primaryYellow,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
                 const Spacer(),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                  icon: Icon(Icons.close_rounded, color: textColor),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                 ),
@@ -235,14 +246,14 @@ class GoalDetailSheet extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(currentGoal.title, style: AppTextStyles.h2),
+                            Text(currentGoal.title, style: AppTextStyles.h2.copyWith(color: textColor)),
                             const SizedBox(height: 4),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
                                 color: isCompleted
-                                    ? AppColors.income.withOpacity(0.1)
-                                    : AppColors.primaryYellow.withOpacity(0.15),
+                                    ? AppColors.income.withOpacity(0.2)
+                                    : AppColors.primaryYellow.withOpacity(1),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
@@ -266,9 +277,9 @@ class GoalDetailSheet extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Прогресс', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+                      Text('Прогресс', style: AppTextStyles.bodyMedium.copyWith(color: textColor.withOpacity(0.7))),
                       Text('$percent%', style: AppTextStyles.h3.copyWith(
-                        color: isCompleted ? AppColors.income : AppColors.textPrimary,
+                        color: isCompleted ? AppColors.income : textColor,
                       )),
                     ],
                   ),
@@ -296,32 +307,38 @@ class GoalDetailSheet extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8F8F8),
+                      color: bgPolColor,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(
                       children: [
                         _InfoRow(
                           label: 'Накоплено',
+                          label_color: textColor.withOpacity(0.6),
                           value: '${fmt.format(currentGoal.currentAmount)} ₽',
                           valueColor: AppColors.income,
                         ),
                         const Divider(height: 16, color: AppColors.border),
                         _InfoRow(
                           label: 'Цель',
+                          label_color: textColor.withOpacity(0.6),
                           value: '${fmt.format(currentGoal.targetAmount)} ₽',
+                          valueColor: textColor,
                         ),
                         if (!isCompleted) ...[
                           const Divider(height: 16, color: AppColors.border),
                           _InfoRow(
                             label: 'Осталось накопить',
+                            label_color: textColor.withOpacity(0.6),
                             value: '${fmt.format(currentGoal.remaining)} ₽',
                             valueColor: AppColors.expense,
                           ),
                           const Divider(height: 16, color: AppColors.border),
                           _InfoRow(
                             label: 'Срок',
+                            label_color: textColor.withOpacity(0.6),
                             value: _formatDate(currentGoal.targetDate),
+                            valueColor: textColor,
                           ),
                         ],
                       ],
@@ -334,10 +351,12 @@ class GoalDetailSheet extends StatelessWidget {
                   _Section(
                     icon: '💡',
                     title: 'Зачем это нужно',
+                    title_color: textColor,
+                    color: bgPolColor,
                     child: Text(
                       motivation,
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textSecondary,
+                        color: textColor,
                         height: 1.5,
                       ),
                     ),
@@ -349,6 +368,8 @@ class GoalDetailSheet extends StatelessWidget {
                   _Section(
                     icon: '🎯',
                     title: 'Советы по накоплению',
+                    title_color: textColor,
+                    color: bgPolColor,
                     child: Column(
                       children: tips.asMap().entries.map((e) => Padding(
                         padding: EdgeInsets.only(top: e.key > 0 ? 10 : 0),
@@ -369,7 +390,7 @@ class GoalDetailSheet extends StatelessWidget {
                               child: Text(
                                 e.value,
                                 style: AppTextStyles.bodyMedium.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: textColor,
                                   height: 1.5,
                                 ),
                               ),
@@ -435,17 +456,18 @@ class GoalDetailSheet extends StatelessWidget {
 
 class _InfoRow extends StatelessWidget {
   final String label;
+  final Color? label_color;
   final String value;
   final Color? valueColor;
 
-  const _InfoRow({required this.label, required this.value, this.valueColor});
+  const _InfoRow({required this.label, required this.label_color, required this.value, this.valueColor});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+        Text(label, style: AppTextStyles.bodyMedium.copyWith(color: label_color ?? AppColors.textSecondary)),
         Text(
           value,
           style: AppTextStyles.bodyMedium.copyWith(
@@ -459,18 +481,20 @@ class _InfoRow extends StatelessWidget {
 }
 
 class _Section extends StatelessWidget {
+  final Color color;
   final String icon;
   final String title;
+  final Color? title_color;
   final Widget child;
 
-  const _Section({required this.icon, required this.title, required this.child});
+  const _Section({required this.icon, required this.color, required this.title, required this.title_color, required this.child});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F8F8),
+        color: color,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -480,7 +504,7 @@ class _Section extends StatelessWidget {
             children: [
               Text(icon, style: const TextStyle(fontSize: 18)),
               const SizedBox(width: 8),
-              Text(title, style: AppTextStyles.h3),
+              Text(title, style: AppTextStyles.h3.copyWith(color: title_color)),
             ],
           ),
           const SizedBox(height: 12),

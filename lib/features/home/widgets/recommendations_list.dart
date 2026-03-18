@@ -13,6 +13,10 @@ class RecommendationsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
+
     if (recommendations.isEmpty) return const SizedBox.shrink();
 
     return Column(
@@ -20,7 +24,7 @@ class RecommendationsList extends StatelessWidget {
       children: [
         const SizedBox(height: 24), // Отступ от предыдущего блока (транзакций)
         // Заголовок
-        Text('Советы навигатора 💡', style: AppTextStyles.h3),
+        Text('Советы навигатора 💡', style: AppTextStyles.h3.copyWith(color: textColor)),
         const SizedBox(height: 12),
         // Список советов
         ...recommendations.map((tip) => Padding(
@@ -38,7 +42,7 @@ class RecommendationsList extends StatelessWidget {
                     const Text('💡', style: TextStyle(fontSize: 16)),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(tip, style: AppTextStyles.bodyMedium),
+                      child: Text(tip, style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
                     ),
                   ],
                 ),

@@ -11,6 +11,11 @@ class TransactionDetailSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color.fromARGB(255, 18, 18, 18) : Colors.white;
+    final bgButColor = isDark ? const Color.fromARGB(255, 55, 55, 55) : const Color.fromARGB(255, 238, 238, 238);
+    final textColor = isDark ? const Color.fromARGB(255, 215, 215, 215) : AppColors.textPrimary;
+
     final fmt = NumberFormat('#,##0.##', 'ru_RU');
     final dateStr = DateFormat('d MMMM yyyy, HH:mm', 'ru_RU').format(transaction.date);
     final isExpense = transaction.isExpense;
@@ -19,8 +24,8 @@ class TransactionDetailSheet extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: bgColor,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
@@ -34,7 +39,7 @@ class TransactionDetailSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: AppColors.primaryYellow,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -47,7 +52,7 @@ class TransactionDetailSheet extends StatelessWidget {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: bgButColor,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.close_rounded, size: 18, color: AppColors.textSecondary),
@@ -87,7 +92,7 @@ class TransactionDetailSheet extends StatelessWidget {
           // Название
           Text(
             transaction.title,
-            style: AppTextStyles.h3,
+            style: AppTextStyles.h3.copyWith(color: textColor),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
@@ -131,19 +136,22 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? const Color.fromARGB(255, 215, 215, 215) : AppColors.textPrimary;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: AppColors.textSecondary),
+          Icon(icon, size: 20, color: textColor),
           const SizedBox(width: 12),
-          Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+          Text(label, style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
           const Spacer(),
           Text(
             value,
             style: AppTextStyles.bodyMedium.copyWith(
               fontWeight: FontWeight.w600,
-              color: valueColor ?? AppColors.textPrimary,
+              color: valueColor ?? textColor,
             ),
           ),
         ],

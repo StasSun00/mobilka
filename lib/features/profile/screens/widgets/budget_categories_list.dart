@@ -15,6 +15,8 @@ class BudgetCategoriesList extends StatelessWidget {
 
   // Внутренняя функция для показа диалога быстрого редактирования
   void _showQuickEditDialog(BuildContext context, BudgetCategory category) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
     // Текстовый контрол1ер, который сразу содержит текущий лимит
     final controller = TextEditingController(text: category.monthlyLimit.toInt().toString());
 
@@ -22,11 +24,11 @@ class BudgetCategoriesList extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(category.title, style: AppTextStyles.h3),
+        title: Text(category.title, style: AppTextStyles.h3.copyWith(color: textColor)),
         content: Column(
           mainAxisSize: MainAxisSize.min, // Чтобы диалог не растягивался на весь экран
           children: [
-            Text('Новый лимит для категории:', style: AppTextStyles.bodySmall),
+            Text('Новый лимит для категории:', style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.7))),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
@@ -79,6 +81,10 @@ class BudgetCategoriesList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final bgPoleColor = isDark ? Color.fromARGB(255, 50, 50, 50).withOpacity(0.7) : const Color.fromARGB(255, 227, 227, 227);
+
     final fmt = NumberFormat('#,##0', 'ru_RU');
 
     return Column(
@@ -87,7 +93,7 @@ class BudgetCategoriesList extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Управление бюджетом', style: AppTextStyles.h3),
+            Text('Управление бюджетом', style: AppTextStyles.h3.copyWith(color: textColor, fontSize: 18)),
             // Это общая кнопка, её можно оставить как мок или убрать
             TextButton(
               onPressed: () {
@@ -96,7 +102,7 @@ class BudgetCategoriesList extends StatelessWidget {
                 );
               },
               child: const Text('Изменить лимиты',
-                  style: TextStyle(color: AppColors.primaryYellow)),
+                  style: TextStyle(color: AppColors.primaryYellow, fontSize: 13)),
             ),
           ],
         ),
@@ -116,7 +122,7 @@ class BudgetCategoriesList extends StatelessWidget {
                   Container(
                     width: 36, height: 36,
                     decoration: BoxDecoration(
-                        color: AppColors.primaryYellow.withOpacity(0.1),
+                        color: bgPoleColor,
                         borderRadius: BorderRadius.circular(8)),
                     child: Center(
                         child: Text(cat.emoji, style: const TextStyle(fontSize: 18))),
@@ -126,11 +132,11 @@ class BudgetCategoriesList extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(cat.title, style: AppTextStyles.bodyMedium),
+                        Text(cat.title, style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
                         const SizedBox(height: 2),
                         Text('Лимит: ${fmt.format(cat.monthlyLimit)} ₽',
                             style: AppTextStyles.bodySmall
-                                .copyWith(color: AppColors.textSecondary)),
+                                .copyWith(color: textColor.withOpacity(0.6))),
                       ],
                     ),
                   ),

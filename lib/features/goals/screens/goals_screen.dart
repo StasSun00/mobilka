@@ -22,15 +22,25 @@ class GoalsScreen extends StatelessWidget {
     );
   }
 
+  String _getGoalString(int count) {
+  if (count % 10 == 1 && count % 100 != 11) {
+    return 'цели'; // По 1 цели, по 21 цели
+  } else {
+    return 'целям'; // По 2 целям, по 5 целям, по 11 целям
+  }
+}
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+
     final provider = context.watch<FinanceProvider>();
     final fmt = NumberFormat('#,##0', 'ru_RU');
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text('Мои цели', style: AppTextStyles.appBarTitle),
+        title: Text('Мои цели', style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
       ),
       body: SafeArea(
         child: ListView(
@@ -49,7 +59,7 @@ class GoalsScreen extends StatelessWidget {
                 children: [
                   const Text(
                     'Всего накоплено',
-                    style: TextStyle(fontSize: 13, color: AppColors.textOnYellow, fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 13, color: AppColors.textOnYellow, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -58,8 +68,8 @@ class GoalsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'По ${provider.goals.length} целям',
-                    style: TextStyle(fontSize: 13, color: AppColors.textOnYellow.withOpacity(0.7)),
+                    'По ${provider.goals.length} ${_getGoalString(provider.goals.length)}',
+                    style: TextStyle(fontSize: 16, color: AppColors.textOnYellow.withOpacity(0.8)),
                   ),
                 ],
               ),
@@ -79,9 +89,9 @@ class GoalsScreen extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.add_rounded, color: AppColors.textSecondary),
+                    Icon(Icons.add_rounded, color: textColor),
                     const SizedBox(width: 8),
-                    Text('Добавить цель', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+                    Text('Добавить цель', style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
                   ],
                 ),
               ),
@@ -90,6 +100,7 @@ class GoalsScreen extends StatelessWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: "fab_goals",
         onPressed: () => _showAddGoalSheet(context),
         backgroundColor: AppColors.primaryYellow,
         foregroundColor: AppColors.textOnYellow,
@@ -106,6 +117,9 @@ class _GoalCard extends StatelessWidget {
   const _GoalCard({required this.goal});
 
   void _showContribute(BuildContext context, double balance) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+
     final controller = TextEditingController();
     String? errorText;
 
@@ -114,7 +128,7 @@ class _GoalCard extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text('Пополнить "${goal.title}"', style: AppTextStyles.h3),
+          title: Text('Пополнить "${goal.title}"', style: AppTextStyles.h3.copyWith(color: textColor)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,14 +151,14 @@ class _GoalCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 'Доступно: ${NumberFormat('#,##0', 'ru_RU').format(balance)} ₽',
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+              child: Text('Отмена', style: TextStyle(color: textColor)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -192,6 +206,9 @@ class _GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+
     final provider = context.watch<FinanceProvider>();
     final balance = provider.totalBalance;
     final fmt = NumberFormat('#,##0', 'ru_RU');
@@ -212,11 +229,11 @@ class _GoalCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(goal.title, style: AppTextStyles.h3),
+                      Text(goal.title, style: AppTextStyles.h3.copyWith(color: textColor)),
                       Text(
                         isCompleted ? 'Цель достигнута! 🎉' : 'До срока: ${_formatDate(goal.targetDate)}',
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: isCompleted ? AppColors.income : AppColors.textSecondary,
+                          color: isCompleted ? AppColors.income : textColor,
                         ),
                       ),
                     ],
@@ -227,7 +244,7 @@ class _GoalCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isCompleted
                         ? AppColors.income.withOpacity(0.1)
-                        : AppColors.primaryYellow.withOpacity(0.2),
+                        : AppColors.primaryYellow,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -267,7 +284,7 @@ class _GoalCard extends StatelessWidget {
               children: [
                 Text(
                   '${fmt.format(goal.currentAmount)} ₽',
-                  style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                  style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600, color: textColor),
                 ),
                 Text(
                   'из ${fmt.format(goal.targetAmount)} ₽',
@@ -280,7 +297,7 @@ class _GoalCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 'Рекомендую откладывать ~${fmt.format(goal.recommendedMonthlySaving)} ₽/мес',
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.6)),
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -292,10 +309,10 @@ class _GoalCard extends StatelessWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
-                  child: const Text(
+                  child: Text(
                     '+ Пополнить',
                     style: TextStyle(
-                      color: AppColors.textPrimary,
+                      color: textColor,
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
                     ),

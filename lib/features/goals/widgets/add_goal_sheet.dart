@@ -6,6 +6,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/goal.dart';
 import '../../../providers/finance_provider.dart';
 
+
 class AddGoalSheet extends StatefulWidget {
   const AddGoalSheet({super.key});
 
@@ -57,12 +58,17 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final bgColor = isDark ? const Color.fromARGB(255, 19, 19, 19) : Colors.white;
+    final bgButColor = isDark ? const Color.fromARGB(255, 42, 42, 42) : const Color.fromARGB(255, 231, 231, 231);
+
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: bgColor,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -72,15 +78,15 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
             Center(
               child: Container(
                 width: 40, height: 4,
-                decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: AppColors.primaryYellow, borderRadius: BorderRadius.circular(2)),
               ),
             ),
             const SizedBox(height: 16),
-            Text('Новая цель', style: AppTextStyles.h3),
+            Text('Новая цель', style: AppTextStyles.h3.copyWith(color: textColor)),
             const SizedBox(height: 16),
 
             // Эмодзи
-            Text('Иконка', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+            Text('Иконка', style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8))),
             const SizedBox(height: 8),
             SizedBox(
               height: 48,
@@ -96,9 +102,9 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
                     child: Container(
                       width: 48, height: 48,
                       decoration: BoxDecoration(
-                        color: selected ? AppColors.primaryYellow : AppColors.surface,
+                        color: selected ? AppColors.primaryYellow : bgButColor,
                         borderRadius: BorderRadius.circular(12),
-                        border: selected ? null : Border.all(color: AppColors.border),
+                        border: selected ? null : Border.all(color: const Color.fromARGB(0, 229, 229, 229)),
                       ),
                       child: Center(child: Text(e, style: const TextStyle(fontSize: 22))),
                     ),
@@ -149,7 +155,7 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
                     const SizedBox(width: 10),
                     Text(
                       'Срок: ${_targetDate.day}.${_targetDate.month.toString().padLeft(2, '0')}.${_targetDate.year}',
-                      style: AppTextStyles.bodyMedium,
+                      style: AppTextStyles.bodyMedium.copyWith(color: textColor),
                     ),
                     const Spacer(),
                     const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textSecondary),

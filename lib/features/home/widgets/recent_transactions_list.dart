@@ -17,18 +17,22 @@ class RecentTransactionsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
+
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Последние операции', style: AppTextStyles.h3),
+            Text('Последние операции', style: AppTextStyles.h3.copyWith(color: textColor)),
             GestureDetector(
               onTap: onSeeAll,
               child: Text(
                 'Все',
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
+                  color: secondaryColor,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -58,6 +62,8 @@ class _TransactionItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final fmt = NumberFormat('#,##0', 'ru_RU');
     final dateStr = DateFormat('d MMM', 'ru_RU').format(transaction.date);
 
@@ -87,7 +93,7 @@ class _TransactionItem extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(transaction.title, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w500)),
+                Text(transaction.title, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w500, color: textColor)),
                 Text(dateStr, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
               ],
             ),

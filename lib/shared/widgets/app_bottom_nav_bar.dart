@@ -42,11 +42,19 @@ class AppBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final navBarColor = isDark ? const Color(0xFF1A1A1A) : AppColors.navBarBackground;
+    final borderColor = isDark ? Colors.white10 : AppColors.border;
+
+    final activeColor = isDark ? const Color.fromARGB(255, 184, 184, 184): const Color.fromARGB(255, 26, 26, 26); // Желтый обычно хорош везде
+    final inactiveColor = isDark ? const Color.fromARGB(255, 184, 184, 184) : AppColors.navBarInactiveIcon;
+    
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.navBarBackground,
+      decoration: BoxDecoration(
+        color: navBarColor,
         border: Border(
-          top: BorderSide(color: AppColors.divider, width: 1),
+          top: BorderSide(color: borderColor, width: 1),
         ),
       ),
       child: SafeArea(
@@ -59,6 +67,8 @@ class AppBottomNavBar extends StatelessWidget {
               (index) => _NavBarItem(
                 item: _items[index],
                 isActive: index == currentIndex,
+                activeColor: activeColor,
+                inactiveColor: inactiveColor,
                 onTap: () => onTap(index),
               ),
             ),
@@ -73,15 +83,21 @@ class _NavBarItem extends StatelessWidget {
   final _NavItem item;
   final bool isActive;
   final VoidCallback onTap;
+  final Color activeColor;
+  final Color inactiveColor;
 
   const _NavBarItem({
     required this.item,
     required this.isActive,
     required this.onTap,
+    required this.activeColor,   // Добавили
+    required this.inactiveColor, // Добавили
   });
 
   @override
   Widget build(BuildContext context) {
+    final currentColor = isActive ? activeColor : inactiveColor;
+
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -103,18 +119,14 @@ class _NavBarItem extends StatelessWidget {
             ),
             Icon(
               isActive ? item.activeIcon : item.icon,
-              color: isActive
-                  ? AppColors.navBarActiveIcon
-                  : AppColors.navBarInactiveIcon,
+              color: currentColor,
               size: 24,
             ),
             const SizedBox(height: 2),
             Text(
               item.label,
               style: AppTextStyles.label.copyWith(
-                color: isActive
-                    ? AppColors.navBarActiveIcon
-                    : AppColors.navBarInactiveIcon,
+                color: currentColor,
                 fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
               ),
               maxLines: 1,
