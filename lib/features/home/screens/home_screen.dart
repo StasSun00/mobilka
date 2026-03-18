@@ -9,17 +9,20 @@ import '../widgets/forecast_card.dart';
 import '../widgets/quick_actions_row.dart';
 import '../widgets/recent_transactions_list.dart';
 import '../../transactions/widgets/add_transaction_sheet.dart';
+import '../widgets/recommendations_list.dart';
 
 class HomeScreen extends StatelessWidget {
   final VoidCallback? onGoToTransactions;
   final VoidCallback? onGoToGoals;
   final VoidCallback? onGoToAnalytics;
+  final VoidCallback? onGoToProfile;
 
   const HomeScreen({
     super.key,
     this.onGoToTransactions,
     this.onGoToGoals,
     this.onGoToAnalytics,
+    this.onGoToProfile,
   });
 
   String _greeting() {
@@ -73,15 +76,18 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  CircleAvatar(
-                    backgroundColor: AppColors.primaryYellow,
-                    radius: 22,
-                    child: Text(
-                      provider.userProfile.avatarInitials,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textOnYellow,
-                        fontSize: 14,
+                  GestureDetector(
+                    onTap: onGoToProfile,
+                    child: CircleAvatar(
+                      backgroundColor: AppColors.primaryYellow,
+                      radius: 22,
+                      child: Text(
+                        provider.userProfile.avatarInitials,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textOnYellow,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                   ),
@@ -122,7 +128,12 @@ class HomeScreen extends StatelessWidget {
                 transactions: provider.recentTransactions,
                 onSeeAll: onGoToTransactions ?? () {},
               ),
-              const SizedBox(height: 16),
+              
+              RecommendationsList(
+                recommendations: provider.recommendations,
+                ),
+
+                const SizedBox(height: 16),
             ],
           ),
         ),
