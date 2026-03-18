@@ -1,0 +1,133 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../data/models/transaction.dart';
+
+class TransactionDetailSheet extends StatelessWidget {
+  final Transaction transaction;
+
+  const TransactionDetailSheet({super.key, required this.transaction});
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = NumberFormat('#,##0.##', 'ru_RU');
+    final dateStr = DateFormat('d MMMM yyyy, HH:mm', 'ru_RU').format(transaction.date);
+    final isExpense = transaction.isExpense;
+    final color = isExpense ? AppColors.expense : AppColors.income;
+    final sign = isExpense ? '−' : '+';
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Handle
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Иконка категории
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: transaction.category.color.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Center(
+              child: Text(transaction.category.emoji, style: const TextStyle(fontSize: 36)),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Сумма
+          Text(
+            '$sign${fmt.format(transaction.amount)} ₽',
+            style: TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 4),
+
+          // Название
+          Text(
+            transaction.title,
+            style: AppTextStyles.h3,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+
+          // Детали
+          _DetailRow(
+            icon: Icons.category_outlined,
+            label: 'Категория',
+            value: transaction.category.title,
+          ),
+          _DetailRow(
+            icon: isExpense ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+            label: 'Тип',
+            value: isExpense ? 'Расход' : 'Доход',
+            valueColor: color,
+          ),
+          _DetailRow(
+            icon: Icons.calendar_today_outlined,
+            label: 'Дата и время',
+            value: dateStr,
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color? valueColor;
+
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: AppColors.textSecondary),
+          const SizedBox(width: 12),
+          Text(label, style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+          const Spacer(),
+          Text(
+            value,
+            style: AppTextStyles.bodyMedium.copyWith(
+              fontWeight: FontWeight.w600,
+              color: valueColor ?? AppColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -11,12 +11,18 @@ enum TransactionCategory {
   shopping,
   housing,
   health,
+  sport,
+  beauty,
+  subscriptions,
+  pets,
   other,
   // Доходы
   scholarship,
   salary,
   transfer,
   freelance,
+  gift,
+  cashback,
 }
 
 extension TransactionCategoryExtension on TransactionCategory {
@@ -36,6 +42,14 @@ extension TransactionCategoryExtension on TransactionCategory {
         return 'Жильё';
       case TransactionCategory.health:
         return 'Здоровье';
+      case TransactionCategory.sport:
+        return 'Спорт';
+      case TransactionCategory.beauty:
+        return 'Красота';
+      case TransactionCategory.subscriptions:
+        return 'Подписки';
+      case TransactionCategory.pets:
+        return 'Питомцы';
       case TransactionCategory.other:
         return 'Прочее';
       case TransactionCategory.scholarship:
@@ -46,6 +60,10 @@ extension TransactionCategoryExtension on TransactionCategory {
         return 'Перевод';
       case TransactionCategory.freelance:
         return 'Фриланс';
+      case TransactionCategory.gift:
+        return 'Подарок';
+      case TransactionCategory.cashback:
+        return 'Кэшбэк';
     }
   }
 
@@ -65,6 +83,14 @@ extension TransactionCategoryExtension on TransactionCategory {
         return '🏠';
       case TransactionCategory.health:
         return '💊';
+      case TransactionCategory.sport:
+        return '🏋️';
+      case TransactionCategory.beauty:
+        return '💄';
+      case TransactionCategory.subscriptions:
+        return '📱';
+      case TransactionCategory.pets:
+        return '🐾';
       case TransactionCategory.other:
         return '📦';
       case TransactionCategory.scholarship:
@@ -75,6 +101,10 @@ extension TransactionCategoryExtension on TransactionCategory {
         return '💸';
       case TransactionCategory.freelance:
         return '💻';
+      case TransactionCategory.gift:
+        return '🎁';
+      case TransactionCategory.cashback:
+        return '💰';
     }
   }
 
@@ -94,6 +124,14 @@ extension TransactionCategoryExtension on TransactionCategory {
         return const Color(0xFFFFDD2D);
       case TransactionCategory.health:
         return const Color(0xFFA8E6CF);
+      case TransactionCategory.sport:
+        return const Color(0xFF7B61FF);
+      case TransactionCategory.beauty:
+        return const Color(0xFFFF69B4);
+      case TransactionCategory.subscriptions:
+        return const Color(0xFF5B9BD5);
+      case TransactionCategory.pets:
+        return const Color(0xFFFFB347);
       case TransactionCategory.other:
         return const Color(0xFFD3D3D3);
       case TransactionCategory.scholarship:
@@ -104,6 +142,10 @@ extension TransactionCategoryExtension on TransactionCategory {
         return const Color(0xFF00C853);
       case TransactionCategory.freelance:
         return const Color(0xFF00C853);
+      case TransactionCategory.gift:
+        return const Color(0xFF00C853);
+      case TransactionCategory.cashback:
+        return const Color(0xFF00C853);
     }
   }
 
@@ -111,7 +153,9 @@ extension TransactionCategoryExtension on TransactionCategory {
     return this == TransactionCategory.scholarship ||
         this == TransactionCategory.salary ||
         this == TransactionCategory.transfer ||
-        this == TransactionCategory.freelance;
+        this == TransactionCategory.freelance ||
+        this == TransactionCategory.gift ||
+        this == TransactionCategory.cashback;
   }
 }
 

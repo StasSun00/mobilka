@@ -32,6 +32,10 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     TransactionCategory.shopping,
     TransactionCategory.housing,
     TransactionCategory.health,
+    TransactionCategory.sport,
+    TransactionCategory.beauty,
+    TransactionCategory.subscriptions,
+    TransactionCategory.pets,
     TransactionCategory.other,
   ];
 
@@ -40,6 +44,8 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     TransactionCategory.salary,
     TransactionCategory.transfer,
     TransactionCategory.freelance,
+    TransactionCategory.gift,
+    TransactionCategory.cashback,
   ];
 
   @override
@@ -76,7 +82,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
