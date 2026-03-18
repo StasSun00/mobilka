@@ -26,16 +26,20 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
 
   static const _expenseCategories = [
     TransactionCategory.food,
+    TransactionCategory.supermarket,
+    TransactionCategory.cafe,
+    TransactionCategory.delivery,
     TransactionCategory.transport,
-    TransactionCategory.education,
-    TransactionCategory.entertainment,
+    TransactionCategory.gasStation,
     TransactionCategory.shopping,
     TransactionCategory.housing,
+    TransactionCategory.education,
     TransactionCategory.health,
     TransactionCategory.sport,
     TransactionCategory.beauty,
     TransactionCategory.subscriptions,
     TransactionCategory.pets,
+    TransactionCategory.entertainment,
     TransactionCategory.other,
   ];
 

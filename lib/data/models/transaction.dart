@@ -15,6 +15,10 @@ enum TransactionCategory {
   beauty,
   subscriptions,
   pets,
+  supermarket,
+  gasStation,
+  cafe,
+  delivery,
   other,
   // Доходы
   scholarship,
@@ -50,6 +54,14 @@ extension TransactionCategoryExtension on TransactionCategory {
         return 'Подписки';
       case TransactionCategory.pets:
         return 'Питомцы';
+      case TransactionCategory.supermarket:
+        return 'Супермаркет';
+      case TransactionCategory.gasStation:
+        return 'Заправка';
+      case TransactionCategory.cafe:
+        return 'Кафе и рестораны';
+      case TransactionCategory.delivery:
+        return 'Доставка еды';
       case TransactionCategory.other:
         return 'Прочее';
       case TransactionCategory.scholarship:
@@ -91,6 +103,14 @@ extension TransactionCategoryExtension on TransactionCategory {
         return '📱';
       case TransactionCategory.pets:
         return '🐾';
+      case TransactionCategory.supermarket:
+        return '🛒';
+      case TransactionCategory.gasStation:
+        return '⛽';
+      case TransactionCategory.cafe:
+        return '☕';
+      case TransactionCategory.delivery:
+        return '🛵';
       case TransactionCategory.other:
         return '📦';
       case TransactionCategory.scholarship:
@@ -132,6 +152,14 @@ extension TransactionCategoryExtension on TransactionCategory {
         return const Color(0xFF5B9BD5);
       case TransactionCategory.pets:
         return const Color(0xFFFFB347);
+      case TransactionCategory.supermarket:
+        return const Color(0xFF26A65B);
+      case TransactionCategory.gasStation:
+        return const Color(0xFF6C3483);
+      case TransactionCategory.cafe:
+        return const Color(0xFFD4A017);
+      case TransactionCategory.delivery:
+        return const Color(0xFFE67E22);
       case TransactionCategory.other:
         return const Color(0xFFD3D3D3);
       case TransactionCategory.scholarship:

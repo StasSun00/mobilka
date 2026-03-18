@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/transaction.dart';
+import '../../transactions/widgets/transaction_detail_sheet.dart';
 
 class RecentTransactionsList extends StatelessWidget {
   final List<Transaction> transactions;
@@ -46,12 +47,24 @@ class _TransactionItem extends StatelessWidget {
 
   const _TransactionItem({required this.transaction});
 
+  void _showDetail(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => TransactionDetailSheet(transaction: transaction),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat('#,##0', 'ru_RU');
     final dateStr = DateFormat('d MMM', 'ru_RU').format(transaction.date);
 
-    return Padding(
+    return InkWell(
+      onTap: () => _showDetail(context),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
@@ -89,6 +102,7 @@ class _TransactionItem extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }
