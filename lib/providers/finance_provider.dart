@@ -203,12 +203,17 @@ class FinanceProvider extends ChangeNotifier {
   }
 
   int get financialScore {
+    final breakdown = financialScoreBreakdown;
+    return (breakdown['budget']! + breakdown['goals']! + breakdown['activity']!).clamp(0, 100);
+  }
+
+  Map<String, int> get financialScoreBreakdown {
     final budgetScore = ((1.0 - budgetUsedPercent.clamp(0.0, 1.0)) * 40).round().clamp(0, 40);
     final goalScore = _goals.isEmpty
         ? 0
         : (_goals.fold(0.0, (s, g) => s + g.progressPercent) / _goals.length * 35).round().clamp(0, 35);
     final activityScore = ((_transactions.length / 50.0).clamp(0.0, 1.0) * 25).round().clamp(0, 25);
-    return (budgetScore + goalScore + activityScore).clamp(0, 100);
+    return {'budget': budgetScore, 'goals': goalScore, 'activity': activityScore};
   }
 
   List<Map<String, dynamic>> get achievements {

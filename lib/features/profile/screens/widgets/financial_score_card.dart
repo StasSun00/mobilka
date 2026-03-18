@@ -3,89 +3,191 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/tbank_card.dart';
 
-class FinancialScoreCard extends StatelessWidget {
+class FinancialScoreCard extends StatefulWidget {
   final int score;
+  final Map<String, int> breakdown;
 
-  const FinancialScoreCard({super.key, required this.score});
+  const FinancialScoreCard({
+    super.key,
+    required this.score,
+    required this.breakdown,
+  });
+
+  @override
+  State<FinancialScoreCard> createState() => _FinancialScoreCardState();
+}
+
+class _FinancialScoreCardState extends State<FinancialScoreCard> {
+  bool _expanded = false;
 
   Color get _scoreColor {
-    if (score >= 70) return AppColors.income;
-    if (score >= 40) return AppColors.primaryYellow;
+    if (widget.score >= 70) return AppColors.income;
+    if (widget.score >= 40) return AppColors.primaryYellow;
     return AppColors.expense;
   }
 
   String get _scoreLabel {
-    if (score >= 70) return 'Отличный результат';
-    if (score >= 40) return 'Хороший результат';
+    if (widget.score >= 70) return 'Отличный результат';
+    if (widget.score >= 40) return 'Хороший результат';
     return 'Есть куда расти';
   }
 
   String get _scoreEmoji {
-    if (score >= 70) return '🌟';
-    if (score >= 40) return '👍';
+    if (widget.score >= 70) return '🌟';
+    if (widget.score >= 40) return '👍';
     return '💪';
   }
 
   @override
   Widget build(BuildContext context) {
-    return TBankCard(
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final budgetScore = widget.breakdown['budget'] ?? 0;
+    final goalScore = widget.breakdown['goals'] ?? 0;
+    final activityScore = widget.breakdown['activity'] ?? 0;
+
+    return GestureDetector(
+      onTap: () => setState(() => _expanded = !_expanded),
+      child: TBankCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Text(
-                  'Финансовый рейтинг',
-                  style: AppTextStyles.bodySmall,
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '$score',
-                      style: AppTextStyles.h2.copyWith(color: _scoreColor),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 3, left: 2),
-                      child: Text(
-                        ' / 100',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text('Финансовый рейтинг', style: AppTextStyles.bodySmall),
+                          const SizedBox(width: 4),
+                          AnimatedRotation(
+                            turns: _expanded ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 200),
+                            child: const Icon(Icons.keyboard_arrow_down, size: 16, color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text('${widget.score}', style: AppTextStyles.h2.copyWith(color: _scoreColor)),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 3, left: 2),
+                            child: Text(' / 100', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: widget.score / 100,
+                          minHeight: 8,
+                          backgroundColor: AppColors.border,
+                          valueColor: AlwaysStoppedAnimation<Color>(_scoreColor),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: score / 100,
-                    minHeight: 8,
-                    backgroundColor: AppColors.border,
-                    valueColor: AlwaysStoppedAnimation<Color>(_scoreColor),
+                      const SizedBox(height: 6),
+                      Text(
+                        _scoreLabel,
+                        style: AppTextStyles.bodySmall.copyWith(color: _scoreColor, fontWeight: FontWeight.w600),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  _scoreLabel,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: _scoreColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                const SizedBox(width: 16),
+                Text(_scoreEmoji, style: const TextStyle(fontSize: 48)),
               ],
             ),
-          ),
-          const SizedBox(width: 16),
-          Text(
-            _scoreEmoji,
-            style: const TextStyle(fontSize: 48),
-          ),
-        ],
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 250),
+              crossFadeState: _expanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+              firstChild: const SizedBox.shrink(),
+              secondChild: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 14),
+                  Container(height: 1, color: AppColors.border),
+                  const SizedBox(height: 12),
+                  Text('Как считается рейтинг', style: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                  const SizedBox(height: 10),
+                  _ScoreRow(
+                    label: 'Контроль бюджета',
+                    score: budgetScore,
+                    maxScore: 40,
+                    hint: 'Чем меньше трат от бюджета, тем выше балл',
+                    color: budgetScore >= 28 ? AppColors.income : budgetScore >= 16 ? AppColors.primaryYellow : AppColors.expense,
+                  ),
+                  const SizedBox(height: 8),
+                  _ScoreRow(
+                    label: 'Прогресс по целям',
+                    score: goalScore,
+                    maxScore: 35,
+                    hint: 'Средний процент выполнения всех целей',
+                    color: goalScore >= 25 ? AppColors.income : goalScore >= 12 ? AppColors.primaryYellow : AppColors.expense,
+                  ),
+                  const SizedBox(height: 8),
+                  _ScoreRow(
+                    label: 'Активность записей',
+                    score: activityScore,
+                    maxScore: 25,
+                    hint: 'Максимум достигается при 50+ операциях',
+                    color: activityScore >= 20 ? AppColors.income : activityScore >= 10 ? AppColors.primaryYellow : AppColors.expense,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _ScoreRow extends StatelessWidget {
+  final String label;
+  final int score;
+  final int maxScore;
+  final String hint;
+  final Color color;
+
+  const _ScoreRow({
+    required this.label,
+    required this.score,
+    required this.maxScore,
+    required this.hint,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textPrimary)),
+            Text(
+              '$score / $maxScore',
+              style: AppTextStyles.bodySmall.copyWith(color: color, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: score / maxScore,
+            minHeight: 5,
+            backgroundColor: AppColors.border,
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(hint, style: AppTextStyles.bodySmall.copyWith(fontSize: 10, color: AppColors.textSecondary)),
+      ],
     );
   }
 }

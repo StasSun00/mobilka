@@ -217,7 +217,10 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 12),
 
             // Финансовый рейтинг
-            FinancialScoreCard(score: provider.financialScore),
+            FinancialScoreCard(
+              score: provider.financialScore,
+              breakdown: provider.financialScoreBreakdown,
+            ),
             const SizedBox(height: 12),
 
             // Бюджет

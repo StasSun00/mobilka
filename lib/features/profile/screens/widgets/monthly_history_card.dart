@@ -30,91 +30,83 @@ class MonthlyHistoryCard extends StatelessWidget {
             style: AppTextStyles.bodySmall,
           ),
           const SizedBox(height: 16),
-          LayoutBuilder(builder: (context, constraints) {
-            final availableWidth = constraints.maxWidth;
-            return Column(
-              children: history.map((month) {
-                final income = month['income'] as double;
-                final expense = month['expense'] as double;
-                final label = month['month'] as String;
-                final incomeRatio = maxValue > 0 ? income / maxValue : 0.0;
-                final expenseRatio = maxValue > 0 ? expense / maxValue : 0.0;
-                final barAreaWidth = availableWidth - 48;
+          Column(
+            children: history.map((month) {
+              final income = month['income'] as double;
+              final expense = month['expense'] as double;
+              final label = month['month'] as String;
+              final incomeRatio = maxValue > 0 ? (income / maxValue).clamp(0.0, 1.0) : 0.0;
+              final expenseRatio = maxValue > 0 ? (expense / maxValue).clamp(0.0, 1.0) : 0.0;
 
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: 36,
-                        child: Text(
-                          label,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 32,
+                      child: Text(
+                        label,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '+${fmt.format(income)} ₽',
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  fontSize: 10,
+                                  color: AppColors.income,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                '-${fmt.format(expense)} ₽',
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  fontSize: 10,
+                                  color: AppColors.expense,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Доходы
-                            Row(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(3),
-                                  child: Container(
-                                    width: barAreaWidth * incomeRatio,
-                                    height: 10,
-                                    color: AppColors.income,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  '${fmt.format(income)} ₽',
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    fontSize: 10,
-                                    color: AppColors.income,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                          const SizedBox(height: 3),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: LinearProgressIndicator(
+                              value: incomeRatio,
+                              minHeight: 7,
+                              backgroundColor: AppColors.border,
+                              valueColor: AlwaysStoppedAnimation<Color>(AppColors.income),
                             ),
-                            const SizedBox(height: 3),
-                            // Расходы
-                            Row(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(3),
-                                  child: Container(
-                                    width: barAreaWidth * expenseRatio,
-                                    height: 10,
-                                    color: AppColors.expense.withOpacity(0.8),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  '${fmt.format(expense)} ₽',
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    fontSize: 10,
-                                    color: AppColors.expense,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                          ),
+                          const SizedBox(height: 3),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: LinearProgressIndicator(
+                              value: expenseRatio,
+                              minHeight: 7,
+                              backgroundColor: AppColors.border,
+                              valueColor: AlwaysStoppedAnimation<Color>(AppColors.expense),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            );
-          }),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
           const SizedBox(height: 4),
           Row(
             children: [
