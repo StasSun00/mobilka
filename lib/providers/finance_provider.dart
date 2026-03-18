@@ -125,8 +125,15 @@ class FinanceProvider extends ChangeNotifier {
         .fold(0.0, (sum, t) => sum + t.amount);
   }
 
-  int get warningTipsCount =>
-      recommendations.where((t) => t.category == TipCategory.warning).length;
+  final Set<String> _readWarningTitles = {};
+
+  void markWarningRead(String title) {
+    if (_readWarningTitles.add(title)) notifyListeners();
+  }
+
+  int get warningTipsCount => recommendations
+      .where((t) => t.category == TipCategory.warning && !_readWarningTitles.contains(t.title))
+      .length;
 
   List<FinancialTip> get recommendations {
     final warnings = <FinancialTip>[];

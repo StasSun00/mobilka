@@ -14,7 +14,9 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   void _showEditProfileDialog(BuildContext context, dynamic profile) {
-    final nameCtrl = TextEditingController(text: profile.name as String);
+    final nameParts = (profile.name as String).split(' ');
+    final firstNameCtrl = TextEditingController(text: nameParts.isNotEmpty ? nameParts[0] : '');
+    final lastNameCtrl = TextEditingController(text: nameParts.length > 1 ? nameParts[1] : '');
     final uniCtrl = TextEditingController(text: profile.university as String);
     final facultyCtrl = TextEditingController(text: profile.faculty as String);
     final yearCtrl = TextEditingController(text: (profile.yearOfStudy as int).toString());
@@ -28,7 +30,9 @@ class ProfileScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildField(nameCtrl, 'Имя и фамилия'),
+              _buildField(firstNameCtrl, 'Имя'),
+              const SizedBox(height: 12),
+              _buildField(lastNameCtrl, 'Фамилия'),
               const SizedBox(height: 12),
               _buildField(uniCtrl, 'Университет'),
               const SizedBox(height: 12),
@@ -46,14 +50,15 @@ class ProfileScreen extends StatelessWidget {
           ElevatedButton(
             onPressed: () {
               final year = int.tryParse(yearCtrl.text);
-              final name = nameCtrl.text.trim();
-              if (name.isNotEmpty && year != null && year > 0) {
-                final parts = name.split(' ').where((p) => p.isNotEmpty).toList();
-                final initials = parts.length >= 2
-                    ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
-                    : parts[0][0].toUpperCase();
+              final firstName = firstNameCtrl.text.trim();
+              final lastName = lastNameCtrl.text.trim();
+              if (firstName.isNotEmpty && year != null && year > 0) {
+                final fullName = lastName.isNotEmpty ? '$firstName $lastName' : firstName;
+                final initials = lastName.isNotEmpty
+                    ? '${firstName[0]}${lastName[0]}'.toUpperCase()
+                    : firstName[0].toUpperCase();
                 ctx.read<FinanceProvider>().updateUserProfile(
-                  name: name,
+                  name: fullName,
                   avatarInitials: initials,
                   university: uniCtrl.text.trim(),
                   faculty: facultyCtrl.text.trim(),

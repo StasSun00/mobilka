@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/financial_tip.dart';
+import '../../../providers/finance_provider.dart';
 
 class RecommendationsList extends StatefulWidget {
   final List<FinancialTip> tips;
@@ -88,6 +90,9 @@ class _RecommendationsListState extends State<RecommendationsList> {
             padding: const EdgeInsets.only(bottom: 8),
             child: GestureDetector(
               onTap: () {
+                if (!isExpanded && tip.category == TipCategory.warning) {
+                  context.read<FinanceProvider>().markWarningRead(tip.title);
+                }
                 setState(() {
                   if (isExpanded) {
                     _expandedIndices.remove(index);
