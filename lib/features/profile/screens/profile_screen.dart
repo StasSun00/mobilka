@@ -7,8 +7,9 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../providers/finance_provider.dart';
 import '../../../shared/widgets/tbank_card.dart';
 import './widgets/budget_categories_list.dart';
-//final isDark = Theme.of(context).brightness == Brightness.dark;
-//final bgColor = isDark ? const Color.fromARGB(255, 19, 19, 19) : Colors.white;
+import './widgets/financial_score_card.dart';
+import './widgets/monthly_history_card.dart';
+import './widgets/achievements_card.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -45,9 +46,7 @@ class ProfileScreen extends StatelessWidget {
           ElevatedButton(
             onPressed: () {
               final amount = double.tryParse(controller.text);
-
               final baseAmount = provider.convertToBase(amount ?? 0.0);
-
               if (amount != null && amount > 0) {
                 ctx.read<FinanceProvider>().updateMonthlyBudget(baseAmount);
                 Navigator.pop(ctx);
@@ -80,15 +79,14 @@ class ProfileScreen extends StatelessWidget {
         title: Text('Профиль', style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
         elevation: 0,
         actions: [
-          IconButton(icon: Icon(Icons.settings_outlined, color: textColor),
-          onPressed: (){
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const ProfileSettingsScreen(),
-              )
-            );
-          }
+          IconButton(
+            icon: Icon(Icons.settings_outlined, color: textColor),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfileSettingsScreen()),
+              );
+            },
           ),
           const SizedBox(width: 8),
         ],
@@ -114,19 +112,30 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(profile.name, style: AppTextStyles.h3.copyWith(color: textColor)),
-                      Text(
-                        '${profile.university} · ${profile.yearOfStudy} курс',
-                        style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
-                      ),
-                      Text(
-                        profile.faculty,
-                        style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
-                      ),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(profile.name, style: AppTextStyles.h3.copyWith(color: textColor)),
+                        Text(
+                          '${profile.university} · ${profile.yearOfStudy} курс',
+                          style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
+                        ),
+                        Text(
+                          profile.faculty,
+                          style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.edit_outlined, color: textColor.withOpacity(0.5), size: 20),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const ProfileSettingsScreen()),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -145,6 +154,13 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
+            // Финансовый рейтинг
+            FinancialScoreCard(
+              score: provider.financialScore,
+              breakdown: provider.scoreBreakdown,
+            ),
+            const SizedBox(height: 12),
+
             // Бюджет
             TBankCard(
               child: Row(
@@ -156,7 +172,7 @@ class ProfileScreen extends StatelessWidget {
                       Text('Месячный бюджет', style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8))),
                       const SizedBox(height: 2),
                       Text('${provider.convert(provider.monthlyBudget).toStringAsFixed(2)} ${provider.currencySymbol}', style: AppTextStyles.h3.copyWith(color: textColor)),
-                    ],  
+                    ],
                   ),
                   OutlinedButton(
                     onPressed: () => _showBudgetDialog(context, provider.monthlyBudget),
@@ -172,10 +188,18 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            BudgetCategoriesList(
-              categories: provider.budgetCategories,
-              
-            ),
+            // Управление бюджетом
+            BudgetCategoriesList(categories: provider.budgetCategories),
+
+            const SizedBox(height: 20),
+
+            // История по месяцам
+            MonthlyHistoryCard(history: provider.monthlyHistory),
+
+            const SizedBox(height: 20),
+
+            // Достижения
+            AchievementsCard(achievements: provider.achievements),
 
             const SizedBox(height: 20),
 
@@ -226,9 +250,9 @@ class _StatCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: AppTextStyles.bodySmall.copyWith(color: color.withOpacity(0.8) ?? AppColors.textSecondary)),
+          Text(label, style: AppTextStyles.bodySmall.copyWith(color: color.withOpacity(0.8))),
           const SizedBox(height: 4),
-          Text(value, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700, color: color ?? AppColors.textPrimary), overflow: TextOverflow.ellipsis),
+          Text(value, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700, color: color), overflow: TextOverflow.ellipsis),
         ],
       ),
     );

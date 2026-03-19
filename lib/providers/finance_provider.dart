@@ -7,6 +7,7 @@ import '../data/models/transaction.dart';
 import '../data/models/goal.dart';
 import '../data/models/budget_category.dart';
 import '../data/models/user_profile.dart';
+import '../data/models/financial_tip.dart';
 import '../data/mock/mock_data.dart';
 
 class FinanceProvider extends ChangeNotifier {
@@ -142,41 +143,172 @@ class FinanceProvider extends ChangeNotifier {
 
   List<Map<String, dynamic>> get monthlyHistory => MockData.monthlyHistory;
 
-  List<String> get recommendations {
-    final tips = <String>[];
+  List<FinancialTip> get recommendations => financialTips;
 
+  List<FinancialTip> get financialTips {
+    final tips = <FinancialTip>[];
+
+    // Предупреждение: бюджет почти закончился
     if (budgetUsedPercent > 0.9) {
-      tips.add('Вы потратили ${(budgetUsedPercent * 100).round()}% бюджета. Будьте осторожны с расходами!');
+      final remaining = convert(budgetRemaining);
+      tips.add(FinancialTip(
+        icon: '⚠️',
+        title: 'Бюджет на исходе',
+        detail: 'Вы потратили ${(budgetUsedPercent * 100).round()}% месячного бюджета. '
+            'Осталось всего ${remaining.toStringAsFixed(0)} ${currencySymbol} — будьте осторожны с расходами до конца месяца.',
+        category: TipCategory.warning,
+        actionLabel: 'Изменить лимиты',
+        actionRoute: 'profile',
+      ));
     } else if (budgetUsedPercent > 0.7) {
-      tips.add('Потрачено ${(budgetUsedPercent * 100).round()}% месячного бюджета. Планируйте расходы до конца месяца.');
+      tips.add(FinancialTip(
+        icon: '⚠️',
+        title: 'Бюджет заканчивается',
+        detail: 'Потрачено ${(budgetUsedPercent * 100).round()}% месячного бюджета. Планируйте расходы до конца месяца.',
+        category: TipCategory.warning,
+        actionLabel: 'Изменить лимиты',
+        actionRoute: 'profile',
+      ));
     }
 
+    // Прогноз
     if (forecastRemainingAtEndOfMonth < 0) {
-      tips.add('Прогноз: при текущем темпе вы превысите бюджет на ${(convert(-forecastRemainingAtEndOfMonth).toStringAsFixed(2))} ${currencySymbol}.');
-    } else {
-      tips.add('Прогноз: к концу месяца останется ~${convert(forecastRemainingAtEndOfMonth).toStringAsFixed(2)} ${currencySymbol}. Отличный темп!');
+      tips.add(FinancialTip(
+        icon: '🔴',
+        title: 'Прогноз: превышение бюджета',
+        detail: 'При текущем темпе трат вы превысите бюджет на ${convert(-forecastRemainingAtEndOfMonth).toStringAsFixed(0)} ${currencySymbol} к концу месяца.',
+        category: TipCategory.warning,
+      ));
     }
 
+    // Превышение лимитов по категориям
     final overBudgetCats = _budgetCategories.where((c) => c.isOverBudget).toList();
     for (final cat in overBudgetCats) {
-      tips.add('Превышен лимит "${cat.title}" на ${convert(cat.spent - cat.monthlyLimit).toStringAsFixed(2)} ${currencySymbol}.');
+      tips.add(FinancialTip(
+        icon: '🔴',
+        title: 'Превышен лимит: ${cat.title}',
+        detail: 'Вы превысили лимит категории "${cat.title}" на ${convert(cat.spent - cat.monthlyLimit).toStringAsFixed(0)} ${currencySymbol} '
+            '(потрачено ${convert(cat.spent).toStringAsFixed(0)} ${currencySymbol} из ${convert(cat.monthlyLimit).toStringAsFixed(0)} ${currencySymbol}). '
+            'Рекомендуем пересмотреть лимит или сократить траты в этой категории.',
+        category: TipCategory.warning,
+        actionLabel: 'Изменить лимит',
+        actionRoute: 'profile',
+      ));
     }
 
-    final macbookGoal = _goals.firstWhere((g) => g.id == 'g1', orElse: () => _goals.first);
-    final tripGoal = _goals.firstWhere((g) => g.id == 'g2', orElse: () => _goals.first);
+    // Советы по целям
+    for (final goal in _goals.where((g) => !g.isCompleted)) {
+      final percent = (goal.progressPercent * 100).round();
+      tips.add(FinancialTip(
+        icon: '🎯',
+        title: '${goal.title}: $percent%',
+        detail: 'Прогресс по цели: $percent%. Ещё ${convert(goal.remaining).toStringAsFixed(0)} ${currencySymbol} до цели. '
+            'Рекомендуем откладывать ~${convert(goal.recommendedMonthlySaving).toStringAsFixed(0)} ${currencySymbol}/мес.',
+        category: TipCategory.goal,
+        actionRoute: 'goals',
+      ));
+    }
 
-    tips.add(
-        '"${tripGoal.title}": цель выполнена на ${(tripGoal.progressPercent * 100).round()}%. '
-        'Ещё ${convert(tripGoal.remaining).toStringAsFixed(2)} ${currencySymbol}!');
-
-    tips.add(
-        'Для "${macbookGoal.title}" откладывайте ~${convert(macbookGoal.recommendedMonthlySaving).toStringAsFixed(2)} ${currencySymbol}/мес.');
-
-    tips.add(
-        'Средний расход в день: ${convert(dailyAverageExpense).toStringAsFixed(2)} ${currencySymbol}. '
-        'Правило 50/30/20: 50% на нужды, 30% желания, 20% накопления.');
+    // Итог недели
+    final now = DateTime.now();
+    final weekStart = now.subtract(Duration(days: now.weekday - 1));
+    final weekExpense = _transactions
+        .where((t) => t.isExpense && t.date.isAfter(weekStart.subtract(const Duration(days: 1))))
+        .fold(0.0, (sum, t) => sum + t.amount);
+    if (weekExpense > 0) {
+      tips.add(FinancialTip(
+        icon: '📅',
+        title: 'Итог недели: ${convert(weekExpense).toStringAsFixed(0)} ${currencySymbol}',
+        detail: 'За эту неделю вы потратили ${convert(weekExpense).toStringAsFixed(0)} ${currencySymbol}. '
+            'Средний расход в день: ${convert(dailyAverageExpense).toStringAsFixed(0)} ${currencySymbol}.',
+        category: TipCategory.info,
+        actionRoute: 'transactions',
+      ));
+    }
 
     return tips;
+  }
+
+  int get warningTipsCount =>
+      financialTips.where((t) => t.category == TipCategory.warning).length;
+
+  int get financialScore {
+    final budget = _calcBudgetScore();
+    final goals = _calcGoalsScore();
+    final activity = _calcActivityScore();
+    return budget + goals + activity;
+  }
+
+  Map<String, int> get scoreBreakdown => {
+    'budget': _calcBudgetScore(),
+    'goals': _calcGoalsScore(),
+    'activity': _calcActivityScore(),
+  };
+
+  int _calcBudgetScore() {
+    // 0–40 баллов: чем меньше % использованного бюджета, тем выше
+    final ratio = budgetUsedPercent.clamp(0.0, 1.0);
+    return ((1 - ratio) * 40).round().clamp(0, 40);
+  }
+
+  int _calcGoalsScore() {
+    // 0–35 баллов: средний % выполнения всех целей
+    if (_goals.isEmpty) return 0;
+    final avg = _goals.fold(0.0, (s, g) => s + g.progressPercent) / _goals.length;
+    return (avg * 35).round().clamp(0, 35);
+  }
+
+  int _calcActivityScore() {
+    // 0–25 баллов: максимум при 50+ операциях
+    return ((_transactions.length / 50) * 25).round().clamp(0, 25);
+  }
+
+  List<Map<String, dynamic>> get achievements {
+    final txCount = _transactions.length;
+    final hasOverBudget = _budgetCategories.any((c) => c.isOverBudget);
+    final completedGoals = _goals.where((g) => g.isCompleted).length;
+    final score = financialScore;
+
+    return [
+      {
+        'icon': '🏆',
+        'title': 'Бюджет под контролем',
+        'description': 'Не превышай лимиты ни в одной категории в течение месяца.',
+        'unlocked': !hasOverBudget,
+      },
+      {
+        'icon': '🎯',
+        'title': 'Первая победа',
+        'description': 'Выполни хотя бы одну цель накопления.',
+        'unlocked': completedGoals > 0,
+      },
+      {
+        'icon': '📊',
+        'title': 'Активный пользователь',
+        'description': 'Добавь 50 или более операций.',
+        'unlocked': txCount >= 50,
+      },
+      {
+        'icon': '💰',
+        'title': 'Серьёзные накопления',
+        'description': 'Набери 60 и более баллов финансового рейтинга.',
+        'unlocked': score >= 60,
+      },
+    ];
+  }
+
+  void updateUserProfile({String? name, String? university, String? faculty, int? year}) {
+    _userProfile = UserProfile(
+      name: name ?? _userProfile.name,
+      avatarInitials: name != null
+          ? name.trim().split(' ').where((s) => s.isNotEmpty).take(2).map((s) => s[0].toUpperCase()).join()
+          : _userProfile.avatarInitials,
+      university: university ?? _userProfile.university,
+      faculty: faculty ?? _userProfile.faculty,
+      yearOfStudy: year ?? _userProfile.yearOfStudy,
+      monthlyBudget: _userProfile.monthlyBudget,
+    );
+    notifyListeners();
   }
 
   // --- Мутации ---

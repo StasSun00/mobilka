@@ -16,21 +16,25 @@ class StudentFinancialNavigatorApp extends StatelessWidget {
         provider.init();
         return provider;
       },
-      child: MaterialApp(
-        title: 'Финансовый навигатор студента',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: const [
-          Locale('ru'),
-          Locale('en'),
-        ],
-        locale: const Locale('ru'),
-        home: const MainNavigation(),
+      child: Consumer<FinanceProvider>(
+        builder: (context, provider, _) => MaterialApp(
+          title: 'Финансовый навигатор студента',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: provider.themeMode,
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [
+            Locale('ru'),
+            Locale('en'),
+          ],
+          locale: const Locale('ru'),
+          home: const MainNavigation(),
+        ),
       ),
     );
   }
