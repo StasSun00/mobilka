@@ -297,11 +297,14 @@ class FinanceProvider extends ChangeNotifier {
     ];
   }
 
-  void updateUserProfile({String? name, String? university, String? faculty, int? year}) {
+  void updateUserProfile({String? firstName, String? lastName, String? university, String? faculty, int? year}) {
+    final newFirstName = firstName ?? _userProfile.firstName;
+    final newLastName = lastName ?? _userProfile.lastName;
     _userProfile = UserProfile(
-      name: name ?? _userProfile.name,
-      avatarInitials: name != null
-          ? name.trim().split(' ').where((s) => s.isNotEmpty).take(2).map((s) => s[0].toUpperCase()).join()
+      firstName: newFirstName,
+      lastName: newLastName,
+      avatarInitials: (firstName != null || lastName != null)
+          ? '${newFirstName.isNotEmpty ? newFirstName[0].toUpperCase() : ''}${newLastName.isNotEmpty ? newLastName[0].toUpperCase() : ''}'
           : _userProfile.avatarInitials,
       university: university ?? _userProfile.university,
       faculty: faculty ?? _userProfile.faculty,

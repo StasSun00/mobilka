@@ -20,10 +20,13 @@ class AchievementsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Достижения', style: AppTextStyles.h3),
+        Text('Достижения', style: AppTextStyles.h3.copyWith(color: textColor)),
         const SizedBox(height: 4),
         Text('Нажми на бейдж, чтобы узнать подробнее', style: AppTextStyles.bodySmall),
         const SizedBox(height: 12),
@@ -40,6 +43,9 @@ class AchievementsCard extends StatelessWidget {
           itemBuilder: (ctx, index) {
             final badge = achievements[index];
             final unlocked = badge['unlocked'] as bool;
+            final lockedIconColor = isDark
+                ? const Color(0x55AAAAAA)
+                : const Color(0x55000000);
 
             return GestureDetector(
               onTap: () => _showBadgeModal(context, badge),
@@ -53,7 +59,7 @@ class AchievementsCard extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: unlocked
                           ? AppColors.primaryYellow
-                          : AppColors.surface,
+                          : (isDark ? const Color(0xFF2C2C2C) : AppColors.surface),
                       border: Border.all(
                         color: unlocked ? AppColors.primaryYellow : AppColors.border,
                         width: 2,
@@ -73,7 +79,7 @@ class AchievementsCard extends StatelessWidget {
                         badge['icon'] as String,
                         style: TextStyle(
                           fontSize: 24,
-                          color: unlocked ? null : const Color(0x55000000),
+                          color: unlocked ? null : lockedIconColor,
                         ),
                       ),
                     ),
@@ -84,7 +90,7 @@ class AchievementsCard extends StatelessWidget {
                     style: AppTextStyles.bodySmall.copyWith(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: unlocked ? AppColors.textPrimary : AppColors.textSecondary,
+                      color: unlocked ? textColor : AppColors.textSecondary,
                       height: 1.2,
                     ),
                     textAlign: TextAlign.center,
@@ -109,10 +115,16 @@ class _BadgeModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final surfaceColor = isDark ? const Color(0xFF2C2C2C) : AppColors.surface;
+    final lockedIconColor = isDark ? const Color(0x55AAAAAA) : const Color(0x55000000);
+
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
       child: Column(
@@ -135,7 +147,9 @@ class _BadgeModal extends StatelessWidget {
             height: 100,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: unlocked ? AppColors.primaryYellow : AppColors.surface,
+              color: unlocked
+                  ? AppColors.primaryYellow
+                  : (isDark ? const Color(0xFF2C2C2C) : AppColors.surface),
               border: Border.all(
                 color: unlocked ? AppColors.primaryYellow : AppColors.border,
                 width: 3,
@@ -155,7 +169,7 @@ class _BadgeModal extends StatelessWidget {
                 badge['icon'] as String,
                 style: TextStyle(
                   fontSize: 48,
-                  color: unlocked ? null : const Color(0x55000000),
+                  color: unlocked ? null : lockedIconColor,
                 ),
               ),
             ),
@@ -168,7 +182,7 @@ class _BadgeModal extends StatelessWidget {
             decoration: BoxDecoration(
               color: unlocked
                   ? AppColors.income.withValues(alpha: 0.1)
-                  : AppColors.surface,
+                  : surfaceColor,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: unlocked ? AppColors.income : AppColors.border,
@@ -198,7 +212,7 @@ class _BadgeModal extends StatelessWidget {
           // Название
           Text(
             badge['title'] as String,
-            style: AppTextStyles.h2,
+            style: AppTextStyles.h2.copyWith(color: textColor),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 10),
@@ -208,7 +222,7 @@ class _BadgeModal extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: surfaceColor,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -221,7 +235,10 @@ class _BadgeModal extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   badge['description'] as String,
-                  style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w500),
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: textColor,
+                  ),
                 ),
               ],
             ),

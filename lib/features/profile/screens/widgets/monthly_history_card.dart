@@ -49,7 +49,7 @@ class MonthlyHistoryCard extends StatelessWidget {
                         label,
                         style: AppTextStyles.bodySmall.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ),

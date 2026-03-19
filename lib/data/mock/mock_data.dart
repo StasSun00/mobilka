@@ -5,7 +5,8 @@ import '../models/user_profile.dart';
 
 class MockData {
   static UserProfile get userProfile => UserProfile(
-        name: 'Владислав Рогоза',
+        firstName: 'Владислав',
+        lastName: 'Рогоза',
         avatarInitials: 'ВР',
         university: 'ОмГТУ',
         faculty: 'Информационные системы и технологии',

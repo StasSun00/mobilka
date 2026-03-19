@@ -40,6 +40,7 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
 
   @override
   Widget build(BuildContext context) {
+    final textColor = Theme.of(context).colorScheme.onSurface;
     final budgetScore = widget.breakdown['budget'] ?? 0;
     final goalScore = widget.breakdown['goals'] ?? 0;
     final activityScore = widget.breakdown['activity'] ?? 0;
@@ -111,7 +112,10 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                     const SizedBox(height: 14),
                     Container(height: 1, color: AppColors.border),
                     const SizedBox(height: 12),
-                    Text('Как считается рейтинг', style: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                    Text(
+                      'Как считается рейтинг',
+                      style: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w700, color: textColor),
+                    ),
                     const SizedBox(height: 10),
                     _ScoreRow(
                       label: 'Контроль бюджета',
@@ -119,6 +123,7 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                       maxScore: 40,
                       hint: 'Чем меньше трат от бюджета, тем выше балл',
                       color: budgetScore >= 28 ? AppColors.income : budgetScore >= 16 ? AppColors.primaryYellow : AppColors.expense,
+                      textColor: textColor,
                     ),
                     const SizedBox(height: 8),
                     _ScoreRow(
@@ -127,6 +132,7 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                       maxScore: 35,
                       hint: 'Средний процент выполнения всех целей',
                       color: goalScore >= 25 ? AppColors.income : goalScore >= 12 ? AppColors.primaryYellow : AppColors.expense,
+                      textColor: textColor,
                     ),
                     const SizedBox(height: 8),
                     _ScoreRow(
@@ -135,6 +141,7 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                       maxScore: 25,
                       hint: 'Максимум достигается при 50+ операциях',
                       color: activityScore >= 20 ? AppColors.income : activityScore >= 10 ? AppColors.primaryYellow : AppColors.expense,
+                      textColor: textColor,
                     ),
                   ],
                 ),
@@ -153,6 +160,7 @@ class _ScoreRow extends StatelessWidget {
   final int maxScore;
   final String hint;
   final Color color;
+  final Color textColor;
 
   const _ScoreRow({
     required this.label,
@@ -160,6 +168,7 @@ class _ScoreRow extends StatelessWidget {
     required this.maxScore,
     required this.hint,
     required this.color,
+    required this.textColor,
   });
 
   @override
@@ -170,7 +179,7 @@ class _ScoreRow extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textPrimary)),
+            Text(label, style: AppTextStyles.bodySmall.copyWith(color: textColor)),
             Text(
               '$score / $maxScore',
               style: AppTextStyles.bodySmall.copyWith(color: color, fontWeight: FontWeight.w700),

@@ -40,15 +40,30 @@ class ProfileSettingsScreen extends StatelessWidget {
               _SettingsTile(
                 icon: Icons.person_outline,
                 iconBg: const Color(0xFF3478F6),
-                title: 'Имя и фамилия',
-                subtitle: profile.name,
+                title: 'Имя',
+                subtitle: profile.firstName,
                 textColor: textColor,
                 subtitleColor: secondaryColor,
                 onTap: () => _showEditDialog(
                   context,
-                  title: 'Имя и фамилия',
-                  current: profile.name,
-                  onSave: (v) => provider.updateUserProfile(name: v),
+                  title: 'Имя',
+                  current: profile.firstName,
+                  onSave: (v) => provider.updateUserProfile(firstName: v),
+                ),
+              ),
+              _Divider(),
+              _SettingsTile(
+                icon: Icons.badge_outlined,
+                iconBg: const Color(0xFF3478F6),
+                title: 'Фамилия',
+                subtitle: profile.lastName,
+                textColor: textColor,
+                subtitleColor: secondaryColor,
+                onTap: () => _showEditDialog(
+                  context,
+                  title: 'Фамилия',
+                  current: profile.lastName,
+                  onSave: (v) => provider.updateUserProfile(lastName: v),
                 ),
               ),
               _Divider(),
@@ -99,34 +114,12 @@ class ProfileSettingsScreen extends StatelessWidget {
           _SettingsCard(
             color: cardColor,
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Row(
-                  children: [
-                    _IconBox(icon: Icons.wb_sunny_outlined, bg: const Color(0xFFFF9500)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Тёмная тема', style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
-                          Text(
-                            provider.themeMode == ThemeMode.dark ? 'Включена' : 'Выключена',
-                            style: AppTextStyles.bodySmall.copyWith(color: secondaryColor),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Switch(
-                      value: provider.themeMode == ThemeMode.dark,
-                      activeColor: AppColors.textOnYellow,
-                      activeTrackColor: AppColors.textPrimary,
-                      inactiveThumbColor: Colors.white,
-                      inactiveTrackColor: Colors.grey.shade300,
-                      onChanged: (v) => provider.setThemeMode(v ? ThemeMode.dark : ThemeMode.light),
-                    ),
-                  ],
-                ),
+              _ThemeToggleTile(
+                isDark: isDark,
+                themeMode: provider.themeMode,
+                textColor: textColor,
+                secondaryColor: secondaryColor,
+                onChanged: (v) => provider.setThemeMode(v ? ThemeMode.dark : ThemeMode.light),
               ),
             ],
           ),
@@ -175,8 +168,8 @@ class ProfileSettingsScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     _IconBox(
-                      child: const Text('Т', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.textOnYellow)),
                       bg: AppColors.primaryYellow,
+                      child: const Text('Т', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.textOnYellow)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -224,6 +217,7 @@ class ProfileSettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(title, style: AppTextStyles.h3.copyWith(color: textColor)),
         content: TextField(
@@ -263,6 +257,7 @@ class ProfileSettingsScreen extends StatelessWidget {
 
   void _showYearDialog(BuildContext context, FinanceProvider provider) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
     showModalBottomSheet(
       context: context,
       backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
@@ -272,10 +267,10 @@ class ProfileSettingsScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 12),
-            Text('Курс обучения', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: isDark ? Colors.white : Colors.black)),
+            Text('Курс обучения', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textColor)),
             const Divider(),
             ...List.generate(6, (i) => i + 1).map((year) => ListTile(
-              title: Text('$year курс', style: TextStyle(color: isDark ? Colors.white : Colors.black)),
+              title: Text('$year курс', style: TextStyle(color: textColor)),
               trailing: provider.userProfile.yearOfStudy == year
                   ? const Icon(Icons.check, color: AppColors.primaryYellow)
                   : null,
@@ -292,6 +287,7 @@ class ProfileSettingsScreen extends StatelessWidget {
 
   void _showCurrencyPicker(BuildContext context, FinanceProvider provider) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final currencies = [
       {'name': 'Рубль', 'full': 'Российские рубли', 'code': 'RUB', 'symbol': '₽'},
       {'name': 'Тенге', 'full': 'Казахстанские тенге', 'code': 'KZT', 'symbol': '₸'},
@@ -310,11 +306,11 @@ class ProfileSettingsScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 12),
-            Text('Выберите валюту', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: isDark ? Colors.white : Colors.black)),
+            Text('Выберите валюту', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textColor)),
             const Divider(),
             ...currencies.map((c) => ListTile(
               leading: Text(c['symbol']!, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryYellow)),
-              title: Text(c['full']!, style: TextStyle(color: isDark ? Colors.white : Colors.black)),
+              title: Text(c['full']!, style: TextStyle(color: textColor)),
               trailing: provider.selectedCurrency == c['code'] ? const Icon(Icons.check, color: AppColors.primaryYellow) : null,
               onTap: () {
                 provider.setCurrency(c['code']!);
@@ -323,6 +319,110 @@ class ProfileSettingsScreen extends StatelessWidget {
             )),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ─── Анимированный переключатель темы ────────────────────────────────────────
+
+class _ThemeToggleTile extends StatelessWidget {
+  final bool isDark;
+  final ThemeMode themeMode;
+  final Color textColor;
+  final Color secondaryColor;
+  final ValueChanged<bool> onChanged;
+
+  const _ThemeToggleTile({
+    required this.isDark,
+    required this.themeMode,
+    required this.textColor,
+    required this.secondaryColor,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final darkEnabled = themeMode == ThemeMode.dark;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          // Анимированная иконка: солнце ↔ луна
+          SizedBox(
+            width: 32,
+            height: 32,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              transitionBuilder: (child, animation) => ScaleTransition(
+                scale: animation,
+                child: FadeTransition(opacity: animation, child: child),
+              ),
+              child: Container(
+                key: ValueKey(darkEnabled),
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: darkEnabled ? const Color(0xFF5856D6) : const Color(0xFFFF9500),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  darkEnabled ? Icons.nightlight_round : Icons.wb_sunny_rounded,
+                  color: Colors.white,
+                  size: 18,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero)
+                          .animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  child: Align(
+                    key: ValueKey(darkEnabled),
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      darkEnabled ? 'Тёмная тема' : 'Светлая тема',
+                      style: AppTextStyles.bodyMedium.copyWith(color: textColor),
+                    ),
+                  ),
+                ),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
+                  child: Align(
+                    key: ValueKey('sub_$darkEnabled'),
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      darkEnabled ? 'Тёмная тема включена' : 'Светлая тема включена',
+                      style: AppTextStyles.bodySmall.copyWith(color: secondaryColor),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: darkEnabled,
+            activeColor: AppColors.textOnYellow,
+            activeTrackColor: AppColors.textPrimary,
+            inactiveThumbColor: Colors.white,
+            inactiveTrackColor: Colors.grey.shade300,
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }

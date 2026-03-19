@@ -1,5 +1,6 @@
 class UserProfile {
-  String name;
+  String firstName;
+  String lastName;
   String avatarInitials;
   String university;
   String faculty;
@@ -7,11 +8,14 @@ class UserProfile {
   double monthlyBudget;
 
   UserProfile({
-    required this.name,
+    required this.firstName,
+    required this.lastName,
     required this.avatarInitials,
     required this.university,
     required this.faculty,
     required this.yearOfStudy,
     required this.monthlyBudget,
   });
+
+  String get name => '$firstName $lastName';
 }
