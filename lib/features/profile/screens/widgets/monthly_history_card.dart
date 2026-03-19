@@ -23,11 +23,11 @@ class MonthlyHistoryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('История по месяцам', style: AppTextStyles.h3),
+          Text('История по месяцам', style: AppTextStyles.h3.copyWith(color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 4),
           Text(
             'Доходы и расходы за последние 6 месяцев',
-            style: AppTextStyles.bodySmall,
+            style: AppTextStyles.bodySmall.copyWith(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6)),
           ),
           const SizedBox(height: 16),
           Column(

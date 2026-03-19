@@ -15,10 +15,11 @@ class FinanceProvider extends ChangeNotifier {
   late List<Goal> _goals;
   late List<BudgetCategory> _budgetCategories;
   late UserProfile _userProfile;
-  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode _themeMode = ThemeMode.light;
   String _selectedCurrency = 'RUB';
   Map<String, double> _rates = {};
   bool _initialized = false;
+  int _historyPeriod = 6;
   bool _isReminderEnabled = false;
   bool _isReminderLimitEnabled = false;
   bool _isReminderSubscription = false;
@@ -141,7 +142,31 @@ class FinanceProvider extends ChangeNotifier {
   double get totalGoalsSaved =>
       _goals.fold(0, (sum, g) => sum + g.currentAmount);
 
-  List<Map<String, dynamic>> get monthlyHistory => MockData.monthlyHistory;
+  int get historyPeriod => _historyPeriod;
+
+  void setHistoryPeriod(int months) {
+    _historyPeriod = months;
+    notifyListeners();
+  }
+
+  static const List<String> _monthNames = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+
+  List<Map<String, dynamic>> get monthlyHistory {
+    final now = DateTime.now();
+    return List.generate(_historyPeriod, (i) {
+      final monthOffset = _historyPeriod - 1 - i;
+      // DateTime handles year rollover automatically when month <= 0
+      final target = DateTime(now.year, now.month - monthOffset);
+      final txs = _transactions.where(
+        (t) => t.date.year == target.year && t.date.month == target.month,
+      );
+      return {
+        'month': _monthNames[target.month - 1],
+        'income': txs.where((t) => t.isIncome).fold(0.0, (s, t) => s + t.amount),
+        'expense': txs.where((t) => t.isExpense).fold(0.0, (s, t) => s + t.amount),
+      };
+    });
+  }
 
   List<FinancialTip> get recommendations => financialTips;
 
@@ -433,6 +458,23 @@ double convertToBase(double amount){
       // 3. Уведомляем слушателей (профиль перерисуется с новым лимитом)
       notifyListeners();
     }
+  }
+
+  void addBudgetCategory(String title, String emoji) {
+    final newCat = BudgetCategory(
+      category: TransactionCategory.other,
+      monthlyLimit: 1000,
+      spent: 0,
+      customTitle: title,
+      customEmoji: emoji,
+    );
+    _budgetCategories.add(newCat);
+    notifyListeners();
+  }
+
+  void removeBudgetCategory(BudgetCategory cat) {
+    _budgetCategories.remove(cat);
+    notifyListeners();
   }
 
   void setThemeMode(ThemeMode mode) {

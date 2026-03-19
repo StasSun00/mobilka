@@ -15,6 +15,52 @@ class MockData {
       );
 
   static List<Transaction> get transactions => [
+        // ── ОКТЯБРЬ 2025 ─────────────────────────────────────────────────────
+        Transaction(id: 'o1', type: TransactionType.income, category: TransactionCategory.scholarship, amount: 8500, title: 'Стипендия', date: DateTime(2025, 10, 5)),
+        Transaction(id: 'o2', type: TransactionType.income, category: TransactionCategory.transfer, amount: 12000, title: 'Помощь от родителей', date: DateTime(2025, 10, 5)),
+        Transaction(id: 'o3', type: TransactionType.expense, category: TransactionCategory.housing, amount: 12000, title: 'Аренда комнаты', date: DateTime(2025, 10, 6)),
+        Transaction(id: 'o4', type: TransactionType.expense, category: TransactionCategory.supermarket, amount: 2100, title: 'Магнит', date: DateTime(2025, 10, 8)),
+        Transaction(id: 'o5', type: TransactionType.expense, category: TransactionCategory.transport, amount: 350, title: 'Метро', date: DateTime(2025, 10, 9)),
+        Transaction(id: 'o6', type: TransactionType.expense, category: TransactionCategory.entertainment, amount: 650, title: 'Кино', date: DateTime(2025, 10, 12)),
+        Transaction(id: 'o7', type: TransactionType.income, category: TransactionCategory.salary, amount: 3000, title: 'Подработка', date: DateTime(2025, 10, 15)),
+        Transaction(id: 'o8', type: TransactionType.expense, category: TransactionCategory.cafe, amount: 580, title: 'Кофе', date: DateTime(2025, 10, 17)),
+        Transaction(id: 'o9', type: TransactionType.expense, category: TransactionCategory.subscriptions, amount: 299, title: 'Spotify', date: DateTime(2025, 10, 20)),
+        Transaction(id: 'o10', type: TransactionType.expense, category: TransactionCategory.food, amount: 430, title: 'Столовая', date: DateTime(2025, 10, 22)),
+        Transaction(id: 'o11', type: TransactionType.expense, category: TransactionCategory.shopping, amount: 3200, title: 'Одежда', date: DateTime(2025, 10, 25)),
+        Transaction(id: 'o12', type: TransactionType.expense, category: TransactionCategory.health, amount: 350, title: 'Аптека', date: DateTime(2025, 10, 28)),
+
+        // ── НОЯБРЬ 2025 ─────────────────────────────────────────────────────
+        Transaction(id: 'n1', type: TransactionType.income, category: TransactionCategory.scholarship, amount: 8500, title: 'Стипендия', date: DateTime(2025, 11, 5)),
+        Transaction(id: 'n2', type: TransactionType.income, category: TransactionCategory.transfer, amount: 12000, title: 'Помощь от родителей', date: DateTime(2025, 11, 5)),
+        Transaction(id: 'n3', type: TransactionType.expense, category: TransactionCategory.housing, amount: 12000, title: 'Аренда комнаты', date: DateTime(2025, 11, 6)),
+        Transaction(id: 'n4', type: TransactionType.expense, category: TransactionCategory.supermarket, amount: 2400, title: 'Перекрёсток', date: DateTime(2025, 11, 8)),
+        Transaction(id: 'n5', type: TransactionType.expense, category: TransactionCategory.transport, amount: 420, title: 'Транспорт', date: DateTime(2025, 11, 10)),
+        Transaction(id: 'n6', type: TransactionType.expense, category: TransactionCategory.cafe, amount: 890, title: 'Ресторан', date: DateTime(2025, 11, 14)),
+        Transaction(id: 'n7', type: TransactionType.income, category: TransactionCategory.freelance, amount: 3500, title: 'Фриланс', date: DateTime(2025, 11, 15)),
+        Transaction(id: 'n8', type: TransactionType.expense, category: TransactionCategory.shopping, amount: 4200, title: 'Зимняя куртка', date: DateTime(2025, 11, 18)),
+        Transaction(id: 'n9', type: TransactionType.expense, category: TransactionCategory.entertainment, amount: 1200, title: 'Концерт', date: DateTime(2025, 11, 20)),
+        Transaction(id: 'n10', type: TransactionType.expense, category: TransactionCategory.subscriptions, amount: 299, title: 'Spotify', date: DateTime(2025, 11, 20)),
+        Transaction(id: 'n11', type: TransactionType.expense, category: TransactionCategory.food, amount: 520, title: 'Столовая', date: DateTime(2025, 11, 24)),
+        Transaction(id: 'n12', type: TransactionType.expense, category: TransactionCategory.delivery, amount: 480, title: 'Яндекс Еда', date: DateTime(2025, 11, 27)),
+        Transaction(id: 'n13', type: TransactionType.expense, category: TransactionCategory.health, amount: 550, title: 'Аптека', date: DateTime(2025, 11, 29)),
+        Transaction(id: 'n14', type: TransactionType.expense, category: TransactionCategory.education, amount: 840, title: 'Онлайн-курс', date: DateTime(2025, 11, 30)),
+
+        // ── ДЕКАБРЬ 2025 ─────────────────────────────────────────────────────
+        Transaction(id: 'd1', type: TransactionType.income, category: TransactionCategory.scholarship, amount: 8500, title: 'Стипендия', date: DateTime(2025, 12, 5)),
+        Transaction(id: 'd2', type: TransactionType.income, category: TransactionCategory.transfer, amount: 15000, title: 'Помощь от родителей', date: DateTime(2025, 12, 5)),
+        Transaction(id: 'd3', type: TransactionType.income, category: TransactionCategory.gift, amount: 5500, title: 'Подарок на НГ', date: DateTime(2025, 12, 31)),
+        Transaction(id: 'd4', type: TransactionType.expense, category: TransactionCategory.housing, amount: 12000, title: 'Аренда комнаты', date: DateTime(2025, 12, 6)),
+        Transaction(id: 'd5', type: TransactionType.expense, category: TransactionCategory.supermarket, amount: 3200, title: 'Продукты на НГ', date: DateTime(2025, 12, 28)),
+        Transaction(id: 'd6', type: TransactionType.expense, category: TransactionCategory.shopping, amount: 5800, title: 'Подарки', date: DateTime(2025, 12, 20)),
+        Transaction(id: 'd7', type: TransactionType.expense, category: TransactionCategory.entertainment, amount: 2400, title: 'НГ корпоратив', date: DateTime(2025, 12, 22)),
+        Transaction(id: 'd8', type: TransactionType.expense, category: TransactionCategory.cafe, amount: 1200, title: 'Ресторан на НГ', date: DateTime(2025, 12, 31)),
+        Transaction(id: 'd9', type: TransactionType.expense, category: TransactionCategory.transport, amount: 580, title: 'Такси', date: DateTime(2025, 12, 25)),
+        Transaction(id: 'd10', type: TransactionType.expense, category: TransactionCategory.subscriptions, amount: 699, title: 'Подписки', date: DateTime(2025, 12, 10)),
+        Transaction(id: 'd11', type: TransactionType.expense, category: TransactionCategory.food, amount: 620, title: 'Столовая', date: DateTime(2025, 12, 15)),
+        Transaction(id: 'd12', type: TransactionType.expense, category: TransactionCategory.health, amount: 400, title: 'Аптека', date: DateTime(2025, 12, 18)),
+        Transaction(id: 'd13', type: TransactionType.expense, category: TransactionCategory.delivery, amount: 560, title: 'Доставка', date: DateTime(2025, 12, 12)),
+        Transaction(id: 'd14', type: TransactionType.income, category: TransactionCategory.cashback, amount: 300, title: 'Кэшбэк Т-Банк', date: DateTime(2025, 12, 15)),
+
         // ── ЯНВАРЬ 2026 ─────────────────────────────────────────────────────
         Transaction(id: 'j1', type: TransactionType.income, category: TransactionCategory.scholarship, amount: 8500, title: 'Стипендия', date: DateTime(2026, 1, 5)),
         Transaction(id: 'j2', type: TransactionType.income, category: TransactionCategory.transfer, amount: 15000, title: 'Помощь от родителей', date: DateTime(2026, 1, 5)),
@@ -135,6 +181,9 @@ class MockData {
         BudgetCategory(category: TransactionCategory.health, monthlyLimit: 1500, spent: 800),
         BudgetCategory(category: TransactionCategory.subscriptions, monthlyLimit: 1000, spent: 299),
         BudgetCategory(category: TransactionCategory.sport, monthlyLimit: 2500, spent: 0),
+        BudgetCategory(category: TransactionCategory.beauty, monthlyLimit: 1000, spent: 0),
+        BudgetCategory(category: TransactionCategory.pets, monthlyLimit: 500, spent: 0),
+        BudgetCategory(category: TransactionCategory.gasStation, monthlyLimit: 1000, spent: 0),
         BudgetCategory(category: TransactionCategory.other, monthlyLimit: 500, spent: 150),
       ];
 

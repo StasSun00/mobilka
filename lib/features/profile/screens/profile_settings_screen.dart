@@ -417,7 +417,7 @@ class _ThemeToggleTile extends StatelessWidget {
           Switch(
             value: darkEnabled,
             activeColor: AppColors.textOnYellow,
-            activeTrackColor: AppColors.textPrimary,
+            activeTrackColor: AppColors.primaryYellow,
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: Colors.grey.shade300,
             onChanged: onChanged,

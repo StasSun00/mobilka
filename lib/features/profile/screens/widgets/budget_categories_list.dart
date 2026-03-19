@@ -69,7 +69,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                 ctx.read<FinanceProvider>().updateCategoryLimit(category, baseAmt);
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Лимит категории обновлен')),
+                  const SnackBar(content: Text('Лимит категории обновлён')),
                 );
               }
             },
@@ -83,6 +83,15 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
           ),
         ],
       ),
+    );
+  }
+
+  void _showCategoryEditor(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => const _CategoryEditorSheet(),
     );
   }
 
@@ -110,116 +119,118 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
               ),
             ),
             TextButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Редактирование категорий в разработке')),
-                );
-              },
+              onPressed: () => _showCategoryEditor(context),
               child: const Text('Изменить', style: TextStyle(color: AppColors.primaryYellow, fontSize: 13)),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: visible.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 1.25,
-          ),
-          itemBuilder: (ctx, index) {
-            final cat = visible[index];
-            final spent = provider.convert(cat.spent.toDouble());
-            final limit = provider.convert(cat.monthlyLimit.toDouble());
-            final progress = cat.monthlyLimit > 0
-                ? (cat.spent / cat.monthlyLimit).clamp(0.0, 1.0)
-                : 0.0;
-            final overBudget = cat.isOverBudget;
-            final barColor = overBudget ? AppColors.expense : AppColors.primaryYellow;
+        AnimatedSize(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeInOut,
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: visible.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 1.25,
+            ),
+            itemBuilder: (ctx, index) {
+              final cat = visible[index];
+              final spent = provider.convert(cat.spent.toDouble());
+              final limit = provider.convert(cat.monthlyLimit.toDouble());
+              final progress = cat.monthlyLimit > 0
+                  ? (cat.spent / cat.monthlyLimit).clamp(0.0, 1.0)
+                  : 0.0;
+              final overBudget = cat.isOverBudget;
+              final barColor = overBudget ? AppColors.expense : AppColors.primaryYellow;
 
-            return TBankCard(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: isDark
-                              ? const Color(0xFF2C2C2C)
-                              : const Color(0xFFF0F0F0),
+              return TBankCard(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isDark
+                                ? const Color(0xFF2C2C2C)
+                                : const Color(0xFFF0F0F0),
+                          ),
+                          child: Center(
+                            child: Text(cat.emoji, style: const TextStyle(fontSize: 20)),
+                          ),
                         ),
-                        child: Center(
-                          child: Text(cat.emoji, style: const TextStyle(fontSize: 20)),
+                        const Spacer(),
+                        GestureDetector(
+                          onTap: () => _showQuickEditDialog(context, cat),
+                          child: Icon(Icons.edit_outlined, size: 16, color: AppColors.textSecondary),
                         ),
-                      ),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: () => _showQuickEditDialog(context, cat),
-                        child: Icon(Icons.edit_outlined, size: 16, color: AppColors.textSecondary),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    cat.title,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: textColor,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                      ],
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 4,
-                      backgroundColor: isDark ? const Color(0xFF3A3A3A) : AppColors.border,
-                      valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                    const SizedBox(height: 8),
+                    Text(
+                      cat.title,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: textColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '${fmt.format(spent)} ${provider.currencySymbol}',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: overBudget ? AppColors.expense : textColor,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 11,
-                        ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 4,
+                        backgroundColor: isDark ? const Color(0xFF3A3A3A) : AppColors.border,
+                        valueColor: AlwaysStoppedAnimation<Color>(barColor),
                       ),
-                      Text(
-                        '${fmt.format(limit)} ${provider.currencySymbol}',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
-                          fontSize: 11,
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${fmt.format(spent)} ${provider.currencySymbol}',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: overBudget ? AppColors.expense : textColor,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
+                        Text(
+                          '${fmt.format(limit)} ${provider.currencySymbol}',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
         if (total > _initialCount) ...[
           const SizedBox(height: 10),
           GestureDetector(
             onTap: () => setState(() => _expanded = !_expanded),
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeInOut,
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 13),
               decoration: BoxDecoration(
@@ -232,17 +243,22 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    _expanded ? 'Скрыть' : 'Показать все $total категорий',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: textColor,
-                      fontWeight: FontWeight.w500,
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: Text(
+                      _expanded ? 'Скрыть' : 'Показать все $total категорий',
+                      key: ValueKey(_expanded),
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: textColor,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
                   AnimatedRotation(
                     turns: _expanded ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 250),
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
                     child: Icon(Icons.keyboard_arrow_down_rounded, color: textColor, size: 20),
                   ),
                 ],
@@ -251,6 +267,280 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
           ),
         ],
       ],
+    );
+  }
+}
+
+// ─── Редактор категорий (bottom sheet) ────────────────────────────────────────
+
+class _CategoryEditorSheet extends StatefulWidget {
+  const _CategoryEditorSheet();
+
+  @override
+  State<_CategoryEditorSheet> createState() => _CategoryEditorSheetState();
+}
+
+class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
+  bool _showAddForm = false;
+  final _titleController = TextEditingController();
+  String _selectedEmoji = '📦';
+
+  static const List<String> _emojiOptions = [
+    '🛒', '☕', '🛵', '🍕', '🏠', '🚇', '🎬', '🛍️',
+    '📚', '💊', '🏋️', '💄', '📱', '🐾', '⛽', '📦',
+    '🎮', '✈️', '🎵', '🍔', '💻', '🎁', '🌿', '🎨',
+    '🏪', '🚗', '⚽', '🧴', '🍷', '🎯',
+  ];
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final bgColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
+    final provider = context.watch<FinanceProvider>();
+    final categories = provider.budgetCategories;
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.75,
+      maxChildSize: 0.95,
+      minChildSize: 0.4,
+      builder: (ctx, scrollController) => Container(
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 40, height: 4,
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white24 : Colors.black12,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Text('Категории бюджета', style: AppTextStyles.h3.copyWith(color: textColor)),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => setState(() => _showAddForm = !_showAddForm),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryYellow,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedRotation(
+                            turns: _showAddForm ? 0.125 : 0,
+                            duration: const Duration(milliseconds: 250),
+                            child: const Icon(Icons.add, size: 16, color: AppColors.textOnYellow),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _showAddForm ? 'Отмена' : 'Добавить',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textOnYellow,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            // Форма добавления
+            AnimatedSize(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+              child: _showAddForm
+                  ? _buildAddForm(context, isDark, textColor, provider)
+                  : const SizedBox.shrink(),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView.separated(
+                controller: scrollController,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                itemCount: categories.length,
+                separatorBuilder: (_, __) => Padding(
+                  padding: const EdgeInsets.only(left: 72),
+                  child: Divider(height: 1, color: isDark ? Colors.white10 : AppColors.divider),
+                ),
+                itemBuilder: (ctx2, i) {
+                  final cat = categories[i];
+                  return Dismissible(
+                    key: ValueKey('${cat.title}_$i'),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 20),
+                      color: AppColors.expense.withOpacity(0.1),
+                      child: const Icon(Icons.delete_outline, color: AppColors.expense),
+                    ),
+                    confirmDismiss: (_) async {
+                      return await showDialog<bool>(
+                        context: context,
+                        builder: (d) => AlertDialog(
+                          backgroundColor: bgColor,
+                          title: Text('Удалить категорию?', style: AppTextStyles.h3.copyWith(color: textColor)),
+                          content: Text('«${cat.title}» будет удалена из списка бюджета.', style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(d, false),
+                              child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+                            ),
+                            ElevatedButton(
+                              onPressed: () => Navigator.pop(d, true),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.expense,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                minimumSize: Size.zero,
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              child: const Text('Удалить'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    onDismissed: (_) {
+                      context.read<FinanceProvider>().removeBudgetCategory(cat);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('«${cat.title}» удалена')),
+                      );
+                    },
+                    child: ListTile(
+                      leading: Container(
+                        width: 40, height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF0F0F0),
+                        ),
+                        child: Center(child: Text(cat.emoji, style: const TextStyle(fontSize: 20))),
+                      ),
+                      title: Text(cat.title, style: AppTextStyles.bodyMedium.copyWith(color: textColor, fontWeight: FontWeight.w600)),
+                      subtitle: Text(
+                        'Лимит: ${cat.monthlyLimit.toStringAsFixed(0)} ₽',
+                        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                      ),
+                      trailing: Icon(Icons.drag_handle, color: AppColors.textSecondary.withOpacity(0.5)),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAddForm(BuildContext context, bool isDark, Color textColor, FinanceProvider provider) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _titleController,
+            style: TextStyle(color: textColor),
+            decoration: InputDecoration(
+              hintText: 'Название категории',
+              prefixIcon: Icon(Icons.category_outlined, color: AppColors.textSecondary),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('Иконка:', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 130,
+            child: GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 10,
+                mainAxisSpacing: 6,
+                crossAxisSpacing: 6,
+              ),
+              itemCount: _emojiOptions.length,
+              itemBuilder: (_, i) {
+                final emoji = _emojiOptions[i];
+                final selected = emoji == _selectedEmoji;
+                return GestureDetector(
+                  onTap: () => setState(() => _selectedEmoji = emoji),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    decoration: BoxDecoration(
+                      color: selected ? AppColors.primaryYellow : (isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF0F0F0)),
+                      borderRadius: BorderRadius.circular(8),
+                      border: selected ? Border.all(color: AppColors.primaryYellow, width: 2) : null,
+                    ),
+                    child: Center(child: Text(emoji, style: const TextStyle(fontSize: 18))),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {
+                final title = _titleController.text.trim();
+                if (title.isEmpty) return;
+                provider.addBudgetCategory(title, _selectedEmoji);
+                _titleController.clear();
+                setState(() {
+                  _showAddForm = false;
+                  _selectedEmoji = '📦';
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Категория «$title» добавлена')),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryYellow,
+                foregroundColor: AppColors.textOnYellow,
+                elevation: 0,
+                minimumSize: const Size(double.infinity, 48),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Добавить категорию', style: TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -2,19 +2,23 @@ import 'transaction.dart';
 
 class BudgetCategory {
   final TransactionCategory category;
-  final double monthlyLimit;
+  double monthlyLimit;
   double spent;
+  final String? customTitle;
+  final String? customEmoji;
 
   BudgetCategory({
     required this.category,
     required this.monthlyLimit,
     this.spent = 0,
+    this.customTitle,
+    this.customEmoji,
   });
 
-  String get title => category.title;
-  String get emoji => category.emoji;
+  String get title => customTitle ?? category.title;
+  String get emoji => customEmoji ?? category.emoji;
 
   double get remaining => monthlyLimit - spent;
-  double get progressPercent => (spent / monthlyLimit).clamp(0.0, 1.0);
+  double get progressPercent => monthlyLimit > 0 ? (spent / monthlyLimit).clamp(0.0, 1.0) : 0.0;
   bool get isOverBudget => spent > monthlyLimit;
 }
