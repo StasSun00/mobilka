@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/transaction.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/finance_provider.dart';
 import '../../../shared/widgets/tbank_card.dart';
 
@@ -20,14 +21,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   static const int _categoriesInitialCount = 5;
 
   String _currentMonthLabel() {
-    const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-      'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
-    final now = DateTime.now();
-    return '${months[now.month - 1]} ${now.year}';
+    final l10n = AppLocalizations.of(context);
+    final month = DateTime.now().month;
+    return '${l10n.monthFull(month)} ${DateTime.now().year}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final provider = context.watch<FinanceProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -73,7 +74,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Аналитика', style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
+        title: Text(l10n.analyticsTitle, style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
       ),
       body: SafeArea(
         child: ListView(
@@ -93,7 +94,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'потрачено из ${provider.convert(provider.monthlyBudget).toStringAsFixed(2)} ${provider.currencySymbol}',
+                    '${l10n.spentOf} ${provider.convert(provider.monthlyBudget).toStringAsFixed(2)} ${provider.currencySymbol}',
                     style: TextStyle(fontSize: 13, color: textColor.withOpacity(0.75)),
                   ),
                   const SizedBox(height: 12),
@@ -119,7 +120,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     isDark: isDark,
                     icon: Icons.savings_outlined,
                     iconColor: AppColors.income,
-                    label: 'Сбережения',
+                    label: l10n.savings,
                     value: '${provider.convert(savingsThisMonth).toStringAsFixed(0)} ${provider.currencySymbol}',
                     sub: savingsTrend >= 0
                         ? '↑ на ${provider.convert(savingsTrend).toStringAsFixed(0)}'
@@ -134,9 +135,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     isDark: isDark,
                     icon: Icons.percent_rounded,
                     iconColor: AppColors.primaryYellow,
-                    label: 'Норма сбереж.',
+                    label: l10n.savingsRate,
                     value: '${savingsRate.toStringAsFixed(1)}%',
-                    sub: savingsRate >= 20 ? '✓ Хороший уровень' : 'Рекомендовано 20%',
+                    sub: savingsRate >= 20 ? l10n.goodLevel : l10n.recommended20,
                     subColor: savingsRate >= 20 ? AppColors.income : AppColors.textSecondary,
                     textColor: textColor,
                   ),
@@ -151,9 +152,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     isDark: isDark,
                     icon: Icons.today_outlined,
                     iconColor: const Color(0xFF7B61FF),
-                    label: 'В день',
+                    label: l10n.perDay,
                     value: '${provider.convert(provider.dailyAverageExpense).toStringAsFixed(0)} ${provider.currencySymbol}',
-                    sub: 'ср. расход',
+                    sub: l10n.avgExpense,
                     subColor: AppColors.textSecondary,
                     textColor: textColor,
                   ),
@@ -164,11 +165,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     isDark: isDark,
                     icon: Icons.arrow_upward_rounded,
                     iconColor: const Color(0xFFE67E22),
-                    label: 'Доходы',
+                    label: l10n.incomeInsight,
                     value: '${provider.convert(provider.monthlyIncome).toStringAsFixed(0)} ${provider.currencySymbol}',
                     sub: prevMonthIncome > 0
-                        ? (provider.monthlyIncome >= prevMonthIncome ? '↑ vs прошлый мес.' : '↓ vs прошлый мес.')
-                        : 'за этот месяц',
+                        ? (provider.monthlyIncome >= prevMonthIncome ? l10n.vsPrevMonthUp : l10n.vsPrevMonthDown)
+                        : l10n.thisMonth,
                     subColor: provider.monthlyIncome >= prevMonthIncome ? AppColors.income : AppColors.expense,
                     textColor: textColor,
                   ),
@@ -179,7 +180,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
             // ── Pie Chart ────────────────────────────────────────────────────
             if (pieEntries.isNotEmpty) ...[
-              Text('Структура расходов', style: AppTextStyles.h3.copyWith(color: textColor)),
+              Text(l10n.expenseStructure, style: AppTextStyles.h3.copyWith(color: textColor)),
               const SizedBox(height: 12),
               TBankCard(
                 child: Column(
@@ -237,7 +238,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           children: [
                             Container(width: 10, height: 10, decoration: BoxDecoration(color: e.key.color, shape: BoxShape.circle)),
                             const SizedBox(width: 4),
-                            Text('${e.key.title} $percent%', style: AppTextStyles.bodySmall.copyWith(color: textColor)),
+                            Text('${l10n.categoryTitle(e.key)} $percent%', style: AppTextStyles.bodySmall.copyWith(color: textColor)),
                           ],
                         );
                       }).toList(),
@@ -250,7 +251,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
             // ── Топ категории расходов ───────────────────────────────────────
             if (pieEntries.isNotEmpty) ...[
-              Text('Топ расходов', style: AppTextStyles.h3.copyWith(color: textColor)),
+              Text(l10n.topExpenses, style: AppTextStyles.h3.copyWith(color: textColor)),
               const SizedBox(height: 12),
               TBankCard(
                 child: Column(
@@ -269,7 +270,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Flexible(child: Text(e.key.title, style: AppTextStyles.bodyMedium.copyWith(color: textColor, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+                                    Flexible(child: Text(l10n.categoryTitle(e.key), style: AppTextStyles.bodyMedium.copyWith(color: textColor, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                     const SizedBox(width: 8),
                                     Text(
                                       '${provider.convert(e.value).toStringAsFixed(0)} ${provider.currencySymbol}',
@@ -300,7 +301,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ],
 
             // ── Бюджет по категориям ─────────────────────────────────────────
-            Text('Бюджет по категориям', style: AppTextStyles.h3.copyWith(color: textColor)),
+            Text(l10n.budgetByCategories, style: AppTextStyles.h3.copyWith(color: textColor)),
             const SizedBox(height: 12),
             TBankCard(
               child: Column(
@@ -319,7 +320,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 children: [
                                   Text(cat.emoji, style: const TextStyle(fontSize: 18)),
                                   const SizedBox(width: 8),
-                                  Expanded(child: Text(cat.title, style: AppTextStyles.bodyMedium.copyWith(color: textColor))),
+                                  Expanded(child: Text(cat.customTitle ?? l10n.categoryTitle(cat.category), style: AppTextStyles.bodyMedium.copyWith(color: textColor))),
                                   Text(
                                     '${provider.convert(cat.spent).toStringAsFixed(0)} / ${provider.convert(cat.monthlyLimit).toStringAsFixed(0)} ${provider.currencySymbol}',
                                     style: AppTextStyles.bodySmall.copyWith(
@@ -345,7 +346,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 Align(
                                   alignment: Alignment.centerRight,
                                   child: Text(
-                                    'Превышен на ${provider.convert(cat.spent - cat.monthlyLimit).toStringAsFixed(0)} ${provider.currencySymbol}',
+                                    '${l10n.overBudgetBy} ${provider.convert(cat.spent - cat.monthlyLimit).toStringAsFixed(0)} ${provider.currencySymbol}',
                                     style: AppTextStyles.bodySmall.copyWith(color: AppColors.expense),
                                   ),
                                 ),
@@ -367,8 +368,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               duration: const Duration(milliseconds: 200),
                               child: Text(
                                 _categoriesExpanded
-                                    ? 'Скрыть'
-                                    : 'Ещё ${totalCats - _categoriesInitialCount} категорий',
+                                    ? l10n.hide
+                                    : l10n.moreCategoriesLabel(totalCats - _categoriesInitialCount),
                                 key: ValueKey(_categoriesExpanded),
                                 style: AppTextStyles.bodySmall.copyWith(
                                   color: AppColors.primaryYellow,
@@ -396,7 +397,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Flexible(child: Text('Доходы и расходы', style: AppTextStyles.h3.copyWith(color: textColor))),
+                Flexible(child: Text(l10n.incomeAndExpenses, style: AppTextStyles.h3.copyWith(color: textColor))),
                 const SizedBox(width: 8),
                 _PeriodSelector(
                   selected: period,
@@ -411,7 +412,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               child: SizedBox(
                 height: 230,
                 child: history.isEmpty
-                    ? Center(child: Text('Нет данных', style: AppTextStyles.bodyMedium.copyWith(color: subColor)))
+                    ? Center(child: Text(l10n.noData, style: AppTextStyles.bodyMedium.copyWith(color: subColor)))
                     : BarChart(
                         BarChartData(
                           alignment: BarChartAlignment.spaceAround,
@@ -419,7 +420,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           barTouchData: BarTouchData(
                             touchTooltipData: BarTouchTooltipData(
                               getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                                final label = rodIndex == 0 ? 'Доход' : 'Расход';
+                                final label = rodIndex == 0 ? l10n.tooltipIncome : l10n.tooltipExpense;
                                 return BarTooltipItem(
                                   '$label\n${provider.convert(rod.toY).toStringAsFixed(0)} ${provider.currencySymbol}',
                                   const TextStyle(color: Colors.white, fontSize: 12),
@@ -487,9 +488,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _Legend(color: AppColors.income, label: 'Доходы'),
+                _Legend(color: AppColors.income, label: l10n.legendIncome),
                 const SizedBox(width: 20),
-                _Legend(color: AppColors.expense, label: 'Расходы'),
+                _Legend(color: AppColors.expense, label: l10n.legendExpenses),
               ],
             ),
             const SizedBox(height: 20),
@@ -517,10 +518,11 @@ class _PeriodSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final options = [
-      (3, '3 мес'),
-      (6, '6 мес'),
-      (12, '12 мес'),
+      (3, l10n.period3m),
+      (6, l10n.period6m),
+      (12, l10n.period12m),
     ];
     return Container(
       decoration: BoxDecoration(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 
 class QuickActionsRow extends StatelessWidget {
   final VoidCallback onAddExpense;
@@ -21,35 +22,36 @@ class QuickActionsRow extends StatelessWidget {
 
     final analyticsBg = isDark ? const Color.fromARGB(255, 255, 255, 255).withOpacity(0.2) : AppColors.surface;
     final analyticsIcon = isDark ? Colors.white70 : AppColors.textPrimary;
-    final goalsIcon = isDark ? AppColors.primaryYellow : AppColors.accentDark;
+
+    final l10n = AppLocalizations.of(context);
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _ActionButton(
           icon: Icons.remove_rounded,
-          label: 'Расход',
+          label: l10n.quickExpense,
           onTap: onAddExpense,
           color: AppColors.expense.withOpacity(isDark ? 0.3 : 0.2),
           iconColor: AppColors.expense,
         ),
         _ActionButton(
           icon: Icons.add_rounded,
-          label: 'Доход',
+          label: l10n.quickIncome,
           onTap: onAddIncome,
           color: AppColors.income.withOpacity(isDark ? 0.3 : 0.2),
           iconColor: AppColors.income,
         ),
         _ActionButton(
           icon: Icons.flag_rounded,
-          label: 'Цели',
+          label: l10n.quickGoals,
           onTap: onGoToGoals,
           color: AppColors.primaryYellow.withOpacity(isDark ? 0.7 : 0.2),
           iconColor: AppColors.accentDark,
         ),
         _ActionButton(
           icon: Icons.bar_chart_rounded,
-          label: 'Аналитика',
+          label: l10n.quickAnalytics,
           onTap: onGoToAnalytics,
           color: analyticsBg,
           iconColor: analyticsIcon,
@@ -77,7 +79,6 @@ class _ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
     return GestureDetector(
       onTap: onTap,

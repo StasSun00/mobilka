@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/tbank_card.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../providers/finance_provider.dart';
 
 class MonthlyHistoryCard extends StatelessWidget {
   final List<Map<String, dynamic>> history;
@@ -13,7 +15,8 @@ class MonthlyHistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (history.isEmpty) return const SizedBox.shrink();
 
-    final fmt = NumberFormat('#,##0', 'ru_RU');
+    final l10n = AppLocalizations.of(context);
+    final provider = context.read<FinanceProvider>();
     final allValues = history
         .expand((m) => [m['income'] as double, m['expense'] as double])
         .toList();
@@ -23,10 +26,10 @@ class MonthlyHistoryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('История по месяцам', style: AppTextStyles.h3.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+          Text(l10n.monthlyHistoryTitle, style: AppTextStyles.h3.copyWith(color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 4),
           Text(
-            'Доходы и расходы за последние 6 месяцев',
+            l10n.monthlyHistorySub,
             style: AppTextStyles.bodySmall.copyWith(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6)),
           ),
           const SizedBox(height: 16),
@@ -37,6 +40,8 @@ class MonthlyHistoryCard extends StatelessWidget {
               final label = month['month'] as String;
               final incomeRatio = maxValue > 0 ? (income / maxValue).clamp(0.0, 1.0) : 0.0;
               final expenseRatio = maxValue > 0 ? (expense / maxValue).clamp(0.0, 1.0) : 0.0;
+              final convertedIncome = provider.convert(income);
+              final convertedExpense = provider.convert(expense);
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -62,7 +67,7 @@ class MonthlyHistoryCard extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                '+${fmt.format(income)} ₽',
+                                '+${convertedIncome.toStringAsFixed(2)} ${provider.currencySymbol}',
                                 style: AppTextStyles.bodySmall.copyWith(
                                   fontSize: 10,
                                   color: AppColors.income,
@@ -70,7 +75,7 @@ class MonthlyHistoryCard extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                '-${fmt.format(expense)} ₽',
+                                '-${convertedExpense.toStringAsFixed(2)} ${provider.currencySymbol}',
                                 style: AppTextStyles.bodySmall.copyWith(
                                   fontSize: 10,
                                   color: AppColors.expense,
@@ -112,11 +117,11 @@ class MonthlyHistoryCard extends StatelessWidget {
             children: [
               _LegendDot(color: AppColors.income),
               const SizedBox(width: 4),
-              Text('Доходы', style: AppTextStyles.bodySmall),
+              Text(l10n.income, style: AppTextStyles.bodySmall),
               const SizedBox(width: 16),
               _LegendDot(color: AppColors.expense),
               const SizedBox(width: 4),
-              Text('Расходы', style: AppTextStyles.bodySmall),
+              Text(l10n.expenses, style: AppTextStyles.bodySmall),
             ],
           ),
         ],

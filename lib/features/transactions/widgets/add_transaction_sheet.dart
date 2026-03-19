@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/transaction.dart';
 import '../../../providers/finance_provider.dart';
+import '../../../l10n/app_localizations.dart';
 
 class AddTransactionSheet extends StatefulWidget {
   final TransactionType initialType;
@@ -71,8 +72,9 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     final provider = context.read<FinanceProvider>();
     final amountInBaseCurrency = provider.convertToBase(amount);
 
+    final l10n = AppLocalizations.of(context);
     final title = _titleController.text.trim().isEmpty
-        ? _category.title
+        ? l10n.categoryTitle(_category)
         : _titleController.text.trim();
 
     final t = Transaction(
@@ -94,6 +96,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     final bgColor = isDark ? const Color.fromARGB(255, 18, 18, 18) : Colors.white;
     final bgButColor = isDark ? const Color.fromARGB(255, 42, 42, 42) : const Color.fromARGB(255, 238, 238, 238);
     final textColor = isDark ? const Color.fromARGB(255, 206, 206, 206) : Colors.black;
+    final l10n = AppLocalizations.of(context);
 
     return SingleChildScrollView(
       padding: EdgeInsets.only(
@@ -121,7 +124,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('Новая операция', style: AppTextStyles.h3.copyWith(color: textColor)),
+            Text(l10n.newTransaction, style: AppTextStyles.h3.copyWith(color: textColor)),
             const SizedBox(height: 16),
 
             // Тип
@@ -133,7 +136,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
               child: Row(
                 children: [
                   _TypeTab(
-                    label: 'Расход',
+                    label: l10n.expenseTab,
                     selected: _type == TransactionType.expense,
                     onTap: () => setState(() {
                       _type = TransactionType.expense;
@@ -141,7 +144,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                     }),
                   ),
                   _TypeTab(
-                    label: 'Доход',
+                    label: l10n.incomeTab,
                     selected: _type == TransactionType.income,
                     onTap: () => setState(() {
                       _type = TransactionType.income;
@@ -181,7 +184,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
               controller: _titleController,
               style: AppTextStyles.bodyLarge.copyWith(color: textColor),
               decoration: InputDecoration(
-                hintText: 'Описание (необязательно)',
+                hintText: l10n.descriptionHint,
                 hintStyle: AppTextStyles.bodyLarge.copyWith(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -197,7 +200,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
             const SizedBox(height: 16),
 
             // Категория
-            Text('Категория', style: AppTextStyles.bodySmall.copyWith(color: textColor)),
+            Text(l10n.categoryLabel, style: AppTextStyles.bodySmall.copyWith(color: textColor)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -221,7 +224,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                         Text(cat.emoji, style: const TextStyle(fontSize: 16)),
                         const SizedBox(width: 4),
                         Text(
-                          cat.title,
+                          l10n.categoryTitle(cat),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
@@ -249,7 +252,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                   ),
                   elevation: 0,
                 ),
-                child: Text('Добавить', style: AppTextStyles.buttonText),
+                child: Text(l10n.addButton, style: AppTextStyles.buttonText),
               ),
             ),
           ],

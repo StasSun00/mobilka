@@ -1,12 +1,12 @@
 // lib/features/profile/widgets/budget_categories_list.dart
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/tbank_card.dart';
 import '../../../../data/models/budget_category.dart';
 import '../../../../providers/finance_provider.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class BudgetCategoriesList extends StatefulWidget {
   final List<BudgetCategory> categories;
@@ -23,22 +23,24 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
   static const int _initialCount = 4;
 
   void _showQuickEditDialog(BuildContext context, BudgetCategory category) {
+    final l10n = AppLocalizations.of(context);
     final provider = context.read<FinanceProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final baseAmount = provider.convert(category.monthlyLimit.toDouble());
     final controller = TextEditingController(text: baseAmount.toStringAsFixed(2));
+    final displayTitle = category.customTitle ?? l10n.categoryTitle(category.category);
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(category.title, style: AppTextStyles.h3.copyWith(color: textColor)),
+        title: Text(displayTitle, style: AppTextStyles.h3.copyWith(color: textColor)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Новый лимит для категории:', style: AppTextStyles.bodySmall.copyWith(color: textColor.withValues(alpha: 0.7))),
+            Text(l10n.newCategoryLimit, style: AppTextStyles.bodySmall.copyWith(color: textColor.withValues(alpha: 0.7))),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
@@ -59,7 +61,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text(l10n.cancel, style: const TextStyle(color: AppColors.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -69,7 +71,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                 ctx.read<FinanceProvider>().updateCategoryLimit(category, baseAmt);
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Лимит категории обновлён')),
+                  SnackBar(content: Text(l10n.limitUpdated)),
                 );
               }
             },
@@ -79,7 +81,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('Сохранить'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -97,10 +99,10 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final provider = context.read<FinanceProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final fmt = NumberFormat('#,##0', 'ru_RU');
 
     final total = widget.categories.length;
     final visibleCount = _expanded ? total : _initialCount.clamp(0, total);
@@ -113,14 +115,14 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
           children: [
             Flexible(
               child: Text(
-                'Управление бюджетом',
+                l10n.budgetManagement,
                 style: AppTextStyles.h3.copyWith(color: textColor, fontSize: 18),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             TextButton(
               onPressed: () => _showCategoryEditor(context),
-              child: const Text('Изменить', style: TextStyle(color: AppColors.primaryYellow, fontSize: 13)),
+              child: Text(l10n.editBudget, style: const TextStyle(color: AppColors.primaryYellow, fontSize: 13)),
             ),
           ],
         ),
@@ -147,6 +149,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                   : 0.0;
               final overBudget = cat.isOverBudget;
               final barColor = overBudget ? AppColors.expense : AppColors.primaryYellow;
+              final displayTitle = cat.customTitle ?? l10n.categoryTitle(cat.category);
 
               return TBankCard(
                 padding: const EdgeInsets.all(12),
@@ -172,13 +175,13 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                         const Spacer(),
                         GestureDetector(
                           onTap: () => _showQuickEditDialog(context, cat),
-                          child: Icon(Icons.edit_outlined, size: 16, color: AppColors.textSecondary),
+                          child: const Icon(Icons.edit_outlined, size: 16, color: AppColors.textSecondary),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      cat.title,
+                      displayTitle,
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: textColor,
                         fontWeight: FontWeight.w600,
@@ -202,7 +205,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${fmt.format(spent)} ${provider.currencySymbol}',
+                          '${spent.toStringAsFixed(2)} ${provider.currencySymbol}',
                           style: AppTextStyles.bodySmall.copyWith(
                             color: overBudget ? AppColors.expense : textColor,
                             fontWeight: FontWeight.w600,
@@ -210,7 +213,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                           ),
                         ),
                         Text(
-                          '${fmt.format(limit)} ${provider.currencySymbol}',
+                          '${limit.toStringAsFixed(2)} ${provider.currencySymbol}',
                           style: AppTextStyles.bodySmall.copyWith(
                             color: AppColors.textSecondary,
                             fontSize: 11,
@@ -246,7 +249,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 200),
                     child: Text(
-                      _expanded ? 'Скрыть' : 'Показать все $total категорий',
+                      _expanded ? l10n.hide : '${l10n.showAllCategories} $total ${l10n.categoriesCount}',
                       key: ValueKey(_expanded),
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: textColor,
@@ -300,6 +303,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final bgColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
@@ -330,7 +334,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
-                  Text('Категории бюджета', style: AppTextStyles.h3.copyWith(color: textColor)),
+                  Text(l10n.budgetCategoriesTitle, style: AppTextStyles.h3.copyWith(color: textColor)),
                   const Spacer(),
                   GestureDetector(
                     onTap: () => setState(() => _showAddForm = !_showAddForm),
@@ -350,7 +354,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            _showAddForm ? 'Отмена' : 'Добавить',
+                            _showAddForm ? l10n.cancel : l10n.addButton,
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -370,7 +374,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
               duration: const Duration(milliseconds: 300),
               curve: Curves.easeInOut,
               child: _showAddForm
-                  ? _buildAddForm(context, isDark, textColor, provider)
+                  ? _buildAddForm(context, l10n, isDark, textColor, provider)
                   : const SizedBox.shrink(),
             ),
             const Divider(height: 1),
@@ -385,6 +389,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                 ),
                 itemBuilder: (ctx2, i) {
                   final cat = categories[i];
+                  final displayTitle = cat.customTitle ?? l10n.categoryTitle(cat.category);
                   return Dismissible(
                     key: ValueKey('${cat.title}_$i'),
                     direction: DismissDirection.endToStart,
@@ -399,12 +404,12 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                         context: context,
                         builder: (d) => AlertDialog(
                           backgroundColor: bgColor,
-                          title: Text('Удалить категорию?', style: AppTextStyles.h3.copyWith(color: textColor)),
-                          content: Text('«${cat.title}» будет удалена из списка бюджета.', style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
+                          title: Text(l10n.deleteCategoryTitle, style: AppTextStyles.h3.copyWith(color: textColor)),
+                          content: Text(l10n.deleteCategoryContent(displayTitle), style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(d, false),
-                              child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+                              child: Text(l10n.cancel, style: const TextStyle(color: AppColors.textSecondary)),
                             ),
                             ElevatedButton(
                               onPressed: () => Navigator.pop(d, true),
@@ -416,7 +421,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               ),
-                              child: const Text('Удалить'),
+                              child: Text(l10n.deleteGoal),
                             ),
                           ],
                         ),
@@ -425,7 +430,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                     onDismissed: (_) {
                       context.read<FinanceProvider>().removeBudgetCategory(cat);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('«${cat.title}» удалена')),
+                        SnackBar(content: Text(l10n.categoryDeleted(displayTitle))),
                       );
                     },
                     child: ListTile(
@@ -437,9 +442,9 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                         ),
                         child: Center(child: Text(cat.emoji, style: const TextStyle(fontSize: 20))),
                       ),
-                      title: Text(cat.title, style: AppTextStyles.bodyMedium.copyWith(color: textColor, fontWeight: FontWeight.w600)),
+                      title: Text(displayTitle, style: AppTextStyles.bodyMedium.copyWith(color: textColor, fontWeight: FontWeight.w600)),
                       subtitle: Text(
-                        'Лимит: ${cat.monthlyLimit.toStringAsFixed(0)} ₽',
+                        '${l10n.limitLabel}: ${provider.convert(cat.monthlyLimit.toDouble()).toStringAsFixed(2)} ${provider.currencySymbol}',
                         style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
                       ),
                       trailing: Icon(Icons.drag_handle, color: AppColors.textSecondary.withOpacity(0.5)),
@@ -454,7 +459,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
     );
   }
 
-  Widget _buildAddForm(BuildContext context, bool isDark, Color textColor, FinanceProvider provider) {
+  Widget _buildAddForm(BuildContext context, AppLocalizations l10n, bool isDark, Color textColor, FinanceProvider provider) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Column(
@@ -464,8 +469,8 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
             controller: _titleController,
             style: TextStyle(color: textColor),
             decoration: InputDecoration(
-              hintText: 'Название категории',
-              prefixIcon: Icon(Icons.category_outlined, color: AppColors.textSecondary),
+              hintText: l10n.categoryNameHint,
+              prefixIcon: const Icon(Icons.category_outlined, color: AppColors.textSecondary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -481,7 +486,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
             ),
           ),
           const SizedBox(height: 12),
-          Text('Иконка:', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+          Text(l10n.iconColonLabel, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
           const SizedBox(height: 8),
           SizedBox(
             height: 130,
@@ -526,7 +531,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                   _selectedEmoji = '📦';
                 });
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Категория «$title» добавлена')),
+                  SnackBar(content: Text(l10n.categoryAdded(title))),
                 );
               },
               style: ElevatedButton.styleFrom(
@@ -536,7 +541,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                 minimumSize: const Size(double.infinity, 48),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Добавить категорию', style: TextStyle(fontWeight: FontWeight.w600)),
+              child: Text(l10n.addCategory, style: const TextStyle(fontWeight: FontWeight.w600)),
             ),
           ),
         ],

@@ -1,11 +1,11 @@
 import 'package:best_mobile_app_tb/features/profile/screens/profile_settings_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../providers/finance_provider.dart';
 import '../../../shared/widgets/tbank_card.dart';
+import '../../../l10n/app_localizations.dart';
 import './widgets/budget_categories_list.dart';
 import './widgets/financial_score_card.dart';
 import './widgets/monthly_history_card.dart';
@@ -15,6 +15,7 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   void _showBudgetDialog(BuildContext context, double current) {
+    final l10n = AppLocalizations.of(context);
     final provider = context.read<FinanceProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
@@ -26,13 +27,13 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('Месячный бюджет', style: AppTextStyles.h3.copyWith(color: textColor)),
+        title: Text(l10n.monthlyBudget, style: AppTextStyles.h3.copyWith(color: textColor)),
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
           autofocus: true,
           decoration: InputDecoration(
-            hintText: 'Сумма',
+            hintText: l10n.amountHint,
             suffixText: '${provider.currencySymbol}',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
@@ -41,7 +42,7 @@ class ProfileScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text(l10n.cancel, style: const TextStyle(color: AppColors.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -58,7 +59,7 @@ class ProfileScreen extends StatelessWidget {
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('Сохранить'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -70,13 +71,13 @@ class ProfileScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
 
+    final l10n = AppLocalizations.of(context);
     final provider = context.watch<FinanceProvider>();
-    final fmt = NumberFormat('#,##0', 'ru_RU');
     final profile = context.select<FinanceProvider, dynamic>((p) => p.userProfile);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Профиль', style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
+        title: Text(l10n.profileTitle, style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
         elevation: 0,
         actions: [
           IconButton(
@@ -118,7 +119,7 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         Text(profile.name, style: AppTextStyles.h3.copyWith(color: textColor)),
                         Text(
-                          '${profile.university} · ${profile.yearOfStudy} курс',
+                          '${profile.university} · ${l10n.studyYearLabel(profile.yearOfStudy)}',
                           style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
                         ),
                         Text(
@@ -145,11 +146,11 @@ class ProfileScreen extends StatelessWidget {
             // Статистика
             Row(
               children: [
-                Expanded(child: _StatCard(label: 'Баланс', color: textColor, value: '${provider.convert(provider.totalBalance).toStringAsFixed(2)} ${provider.currencySymbol}')),
+                Expanded(child: _StatCard(label: l10n.balanceStat, color: textColor, value: '${provider.convert(provider.totalBalance).toStringAsFixed(2)} ${provider.currencySymbol}')),
                 const SizedBox(width: 8),
-                Expanded(child: _StatCard(label: 'Целей', color: textColor, value: '${provider.goals.length}')),
+                Expanded(child: _StatCard(label: l10n.goalsStat, color: textColor, value: '${provider.goals.length}')),
                 const SizedBox(width: 8),
-                Expanded(child: _StatCard(label: 'Операций', color: textColor, value: '${provider.transactions.length}')),
+                Expanded(child: _StatCard(label: l10n.transactionsStat, color: textColor, value: '${provider.transactions.length}')),
               ],
             ),
             const SizedBox(height: 12),
@@ -169,7 +170,7 @@ class ProfileScreen extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Месячный бюджет', style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8))),
+                      Text(l10n.monthlyBudget, style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8))),
                       const SizedBox(height: 2),
                       Text('${provider.convert(provider.monthlyBudget).toStringAsFixed(2)} ${provider.currencySymbol}', style: AppTextStyles.h3.copyWith(color: textColor)),
                     ],
@@ -181,7 +182,7 @@ class ProfileScreen extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     ),
-                    child: Text('Изменить', style: TextStyle(color: textColor, fontWeight: FontWeight.w600, fontSize: 13)),
+                    child: Text(l10n.editBudget, style: TextStyle(color: textColor, fontWeight: FontWeight.w600, fontSize: 13)),
                   ),
                 ],
               ),
@@ -221,8 +222,8 @@ class ProfileScreen extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Финансовый навигатор', style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600, color: textColor)),
-                      Text('Версия 1.0.0 · Т-Образование', style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.6))),
+                      Text(l10n.appName, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600, color: textColor)),
+                      Text(l10n.appVersion, style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.6))),
                     ],
                   ),
                 ],

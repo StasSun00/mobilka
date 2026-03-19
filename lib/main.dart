@@ -5,7 +5,8 @@ import 'package:provider/provider.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'providers/finance_provider.dart';
 import 'navigation/main_navigation.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'; // Пакет для локализации
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/app_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,6 +14,7 @@ void main() async {
   await financeProvider.init();
 
   await initializeDateFormatting('ru_RU', null);
+  await initializeDateFormatting('en_US', null);
 
   runApp(
     ChangeNotifierProvider.value(
@@ -27,26 +29,24 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = context.watch<FinanceProvider>().themeMode;
+    final provider = context.watch<FinanceProvider>();
 
     return MaterialApp(
       title: 'ДоЖитьДо',
       debugShowCheckedModeBanner: false,
-      
-      // --- ВОТ ЭТИ ТРИ ПАРАМЕТРА НУЖНО ДОБАВИТЬ ---
       localizationsDelegates: const [
+        AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [
-        Locale('ru', 'RU'), // Русский
-        Locale('en', 'US'), // Английский (на всякий случай)
+        Locale('ru', 'RU'),
+        Locale('en', 'US'),
       ],
-      locale: const Locale('ru'), // Принудительно ставим русский язык
-      // --------------------------------------------
+      locale: provider.locale,
 
-      themeMode: themeMode,
+      themeMode: provider.themeMode,
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,

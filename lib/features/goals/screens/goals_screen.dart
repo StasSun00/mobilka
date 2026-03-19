@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/goal.dart';
 import '../../../providers/finance_provider.dart';
@@ -22,25 +22,17 @@ class GoalsScreen extends StatelessWidget {
     );
   }
 
-  String _getGoalString(int count) {
-  if (count % 10 == 1 && count % 100 != 11) {
-    return 'цели'; // По 1 цели, по 21 цели
-  } else {
-    return 'целям'; // По 2 целям, по 5 целям, по 11 целям
-  }
-}
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
 
     final provider = context.watch<FinanceProvider>();
-    final fmt = NumberFormat('#,##0', 'ru_RU');
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Мои цели', style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
+        title: Text(l10n.myGoals, style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
       ),
       body: SafeArea(
         child: ListView(
@@ -57,8 +49,8 @@ class GoalsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Всего накоплено',
+                  Text(
+                    l10n.totalSaved,
                     style: TextStyle(fontSize: 13, color: AppColors.textOnYellow, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
@@ -68,7 +60,7 @@ class GoalsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'По ${provider.goals.length} ${_getGoalString(provider.goals.length)}',
+                    l10n.goalCountLabel(provider.goals.length),
                     style: TextStyle(fontSize: 16, color: AppColors.textOnYellow.withOpacity(0.8)),
                   ),
                 ],
@@ -91,7 +83,7 @@ class GoalsScreen extends StatelessWidget {
                   children: [
                     Icon(Icons.add_rounded, color: textColor),
                     const SizedBox(width: 8),
-                    Text('Добавить цель', style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
+                    Text(l10n.addGoal, style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
                   ],
                 ),
               ),
@@ -121,6 +113,7 @@ class _GoalCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
 
+    final l10n = AppLocalizations.of(context);
     final controller = TextEditingController();
     String? errorText;
 
@@ -129,7 +122,7 @@ class _GoalCard extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text('Пополнить "${goal.title}"', style: AppTextStyles.h3.copyWith(color: textColor)),
+          title: Text('${l10n.contributeTitle} "${goal.title}"', style: AppTextStyles.h3.copyWith(color: textColor)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,7 +135,7 @@ class _GoalCard extends StatelessWidget {
                   if (errorText != null) setState(() => errorText = null);
                 },
                 decoration: InputDecoration(
-                  hintText: 'Сумма',
+                  hintText: l10n.amountHint,
                   suffixText: '${provider.currencySymbol}',
                   errorText: errorText,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
@@ -151,7 +144,7 @@ class _GoalCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Доступно: ${provider.convert(balance).toStringAsFixed(2)} ${provider.currencySymbol}',
+                '${l10n.available} ${provider.convert(balance).toStringAsFixed(2)} ${provider.currencySymbol}',
                 style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
               ),
             ],
@@ -159,13 +152,13 @@ class _GoalCard extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('Отмена', style: TextStyle(color: textColor)),
+              child: Text(l10n.cancel, style: TextStyle(color: textColor)),
             ),
             ElevatedButton(
               onPressed: () {
                 final amount = double.tryParse(controller.text.replaceAll(',', '.'));
                 if (amount == null || amount <= 0) {
-                  setState(() => errorText = 'Введите корректную сумму');
+                  setState(() => errorText = l10n.enterValidAmount);
                   return;
                 }
 
@@ -185,7 +178,7 @@ class _GoalCard extends StatelessWidget {
                 elevation: 0,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
-              child: const Text('Добавить'),
+              child: Text(l10n.add),
             ),
           ],
         ),
@@ -216,8 +209,8 @@ class _GoalCard extends StatelessWidget {
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
 
     final provider = context.watch<FinanceProvider>();
+    final l10n = AppLocalizations.of(context);
     final balance = provider.totalBalance;
-    final fmt = NumberFormat('#,##0', 'ru_RU');
     final percent = (goal.progressPercent * 100).round();
     final isCompleted = goal.isCompleted;
 
@@ -237,7 +230,7 @@ class _GoalCard extends StatelessWidget {
                     children: [
                       Text(goal.title, style: AppTextStyles.h3.copyWith(color: textColor)),
                       Text(
-                        isCompleted ? 'Цель достигнута! 🎉' : 'До срока: ${_formatDate(goal.targetDate)}',
+                        isCompleted ? l10n.goalAchieved : '${l10n.untilDeadline} ${_formatDate(context, goal.targetDate)}',
                         style: AppTextStyles.bodySmall.copyWith(
                           color: isCompleted ? AppColors.income : textColor,
                         ),
@@ -302,7 +295,7 @@ class _GoalCard extends StatelessWidget {
             if (!isCompleted) ...[
               const SizedBox(height: 6),
               Text(
-                'Рекомендую откладывать ~${provider.convert(goal.recommendedMonthlySaving).toStringAsFixed(2)} ${provider.currencySymbol}/мес',
+                '${l10n.recommendSave}${provider.convert(goal.recommendedMonthlySaving).toStringAsFixed(2)}${provider.currencySymbol}${l10n.perMonth}',
                 style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.6)),
               ),
               const SizedBox(height: 12),
@@ -316,7 +309,7 @@ class _GoalCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
                   child: Text(
-                    '+ Пополнить',
+                    l10n.contribute,
                     style: TextStyle(
                       color: textColor,
                       fontWeight: FontWeight.w600,
@@ -332,8 +325,8 @@ class _GoalCard extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime date) {
-    final months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  String _formatDate(BuildContext context, DateTime date) {
+    final l10n = AppLocalizations.of(context);
+    return '${date.day} ${l10n.monthAbbr(date.month)} ${date.year}';
   }
 }

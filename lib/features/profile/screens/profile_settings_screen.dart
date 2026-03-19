@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../providers/finance_provider.dart';
+import '../../../l10n/app_localizations.dart';
 
 class ProfileSettingsScreen extends StatelessWidget {
   const ProfileSettingsScreen({super.key});
@@ -10,6 +11,7 @@ class ProfileSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? const Color(0xFF121212) : const Color(0xFFF2F2F7);
     final cardColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
@@ -23,7 +25,7 @@ class ProfileSettingsScreen extends StatelessWidget {
       backgroundColor: bgColor,
       appBar: AppBar(
         backgroundColor: bgColor,
-        title: Text('Настройки', style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
+        title: Text(l10n.settingsTitle, style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
           onPressed: () => Navigator.pop(context),
@@ -33,20 +35,20 @@ class ProfileSettingsScreen extends StatelessWidget {
       body: ListView(
         children: [
           // ─── ПРОФИЛЬ ──────────────────────────────────────────
-          _SectionHeader(title: 'ПРОФИЛЬ', color: headerColor),
+          _SectionHeader(title: l10n.sectionProfile, color: headerColor),
           _SettingsCard(
             color: cardColor,
             children: [
               _SettingsTile(
                 icon: Icons.person_outline,
                 iconBg: const Color(0xFF3478F6),
-                title: 'Имя',
+                title: l10n.firstName,
                 subtitle: profile.firstName,
                 textColor: textColor,
                 subtitleColor: secondaryColor,
                 onTap: () => _showEditDialog(
                   context,
-                  title: 'Имя',
+                  title: l10n.firstName,
                   current: profile.firstName,
                   onSave: (v) => provider.updateUserProfile(firstName: v),
                 ),
@@ -55,13 +57,13 @@ class ProfileSettingsScreen extends StatelessWidget {
               _SettingsTile(
                 icon: Icons.badge_outlined,
                 iconBg: const Color(0xFF3478F6),
-                title: 'Фамилия',
+                title: l10n.lastName,
                 subtitle: profile.lastName,
                 textColor: textColor,
                 subtitleColor: secondaryColor,
                 onTap: () => _showEditDialog(
                   context,
-                  title: 'Фамилия',
+                  title: l10n.lastName,
                   current: profile.lastName,
                   onSave: (v) => provider.updateUserProfile(lastName: v),
                 ),
@@ -70,13 +72,13 @@ class ProfileSettingsScreen extends StatelessWidget {
               _SettingsTile(
                 icon: Icons.school_outlined,
                 iconBg: const Color(0xFF34C759),
-                title: 'Университет',
+                title: l10n.university,
                 subtitle: profile.university,
                 textColor: textColor,
                 subtitleColor: secondaryColor,
                 onTap: () => _showEditDialog(
                   context,
-                  title: 'Университет',
+                  title: l10n.university,
                   current: profile.university,
                   onSave: (v) => provider.updateUserProfile(university: v),
                 ),
@@ -85,13 +87,13 @@ class ProfileSettingsScreen extends StatelessWidget {
               _SettingsTile(
                 icon: Icons.description_outlined,
                 iconBg: const Color(0xFFFF9500),
-                title: 'Специальность',
+                title: l10n.specialty,
                 subtitle: profile.faculty,
                 textColor: textColor,
                 subtitleColor: secondaryColor,
                 onTap: () => _showEditDialog(
                   context,
-                  title: 'Специальность',
+                  title: l10n.specialty,
                   current: profile.faculty,
                   onSave: (v) => provider.updateUserProfile(faculty: v),
                 ),
@@ -100,17 +102,17 @@ class ProfileSettingsScreen extends StatelessWidget {
               _SettingsTile(
                 icon: Icons.star_outline_rounded,
                 iconBg: const Color(0xFF5856D6),
-                title: 'Курс обучения',
-                subtitle: '${profile.yearOfStudy} курс',
+                title: l10n.studyYear,
+                subtitle: l10n.studyYearLabel(profile.yearOfStudy),
                 textColor: textColor,
                 subtitleColor: secondaryColor,
-                onTap: () => _showYearDialog(context, provider),
+                onTap: () => _showYearDialog(context, provider, l10n),
               ),
             ],
           ),
 
           // ─── ВНЕШНИЙ ВИД ──────────────────────────────────────
-          _SectionHeader(title: 'ВНЕШНИЙ ВИД', color: headerColor),
+          _SectionHeader(title: l10n.sectionAppearance, color: headerColor),
           _SettingsCard(
             color: cardColor,
             children: [
@@ -125,41 +127,41 @@ class ProfileSettingsScreen extends StatelessWidget {
           ),
 
           // ─── ФИНАНСЫ ──────────────────────────────────────────
-          _SectionHeader(title: 'ФИНАНСЫ', color: headerColor),
+          _SectionHeader(title: l10n.sectionFinance, color: headerColor),
           _SettingsCard(
             color: cardColor,
             children: [
               _SettingsTile(
                 icon: Icons.currency_exchange_outlined,
                 iconBg: const Color(0xFF34C759),
-                title: 'Валюта',
-                subtitle: _currencyName(provider.selectedCurrency),
+                title: l10n.currency,
+                subtitle: l10n.currencyName(provider.selectedCurrency),
                 textColor: textColor,
                 subtitleColor: secondaryColor,
-                onTap: () => _showCurrencyPicker(context, provider),
+                onTap: () => _showCurrencyPicker(context, provider, l10n),
               ),
             ],
           ),
 
           // ─── ЯЗЫК ─────────────────────────────────────────────
-          _SectionHeader(title: 'ЯЗЫК', color: headerColor),
+          _SectionHeader(title: l10n.sectionLanguage, color: headerColor),
           _SettingsCard(
             color: cardColor,
             children: [
               _SettingsTile(
                 icon: Icons.language_outlined,
                 iconBg: const Color(0xFF3478F6),
-                title: 'Язык',
-                subtitle: '🇷🇺 Русский',
+                title: l10n.language,
+                subtitle: provider.locale.languageCode == 'ru' ? '🇷🇺 Русский' : '🇬🇧 English',
                 textColor: textColor,
                 subtitleColor: secondaryColor,
-                onTap: null,
+                onTap: () => _showLanguagePicker(context, provider, l10n),
               ),
             ],
           ),
 
           // ─── О ПРИЛОЖЕНИИ ─────────────────────────────────────
-          _SectionHeader(title: 'О ПРИЛОЖЕНИИ', color: headerColor),
+          _SectionHeader(title: l10n.sectionAbout, color: headerColor),
           _SettingsCard(
             color: cardColor,
             children: [
@@ -176,8 +178,8 @@ class ProfileSettingsScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Финансовый навигатор', style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
-                          Text('Версия 1.0.0', style: AppTextStyles.bodySmall.copyWith(color: secondaryColor)),
+                          Text(l10n.appName, style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
+                          Text(l10n.appVersion, style: AppTextStyles.bodySmall.copyWith(color: secondaryColor)),
                         ],
                       ),
                     ),
@@ -193,23 +195,12 @@ class ProfileSettingsScreen extends StatelessWidget {
     );
   }
 
-  String _currencyName(String code) {
-    switch (code) {
-      case 'RUB': return 'Рубль (₽)';
-      case 'KZT': return 'Тенге (₸)';
-      case 'USD': return 'Доллар (\$)';
-      case 'EUR': return 'Евро (€)';
-      case 'BYN': return 'Белорус. рубль (Br)';
-      case 'CNY': return 'Юань (¥)';
-      default: return 'Рубль (₽)';
-    }
-  }
-
   void _showEditDialog(BuildContext context, {
     required String title,
     required String current,
     required void Function(String) onSave,
   }) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final controller = TextEditingController(text: current);
@@ -232,7 +223,7 @@ class ProfileSettingsScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Отмена', style: TextStyle(color: AppColors.textSecondary)),
+            child: Text(l10n.cancel, style: const TextStyle(color: AppColors.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -248,14 +239,14 @@ class ProfileSettingsScreen extends StatelessWidget {
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text('Сохранить'),
+            child: Text(l10n.save),
           ),
         ],
       ),
     );
   }
 
-  void _showYearDialog(BuildContext context, FinanceProvider provider) {
+  void _showYearDialog(BuildContext context, FinanceProvider provider, AppLocalizations l10n) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     showModalBottomSheet(
@@ -267,10 +258,10 @@ class ProfileSettingsScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 12),
-            Text('Курс обучения', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textColor)),
+            Text(l10n.studyYear, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textColor)),
             const Divider(),
             ...List.generate(6, (i) => i + 1).map((year) => ListTile(
-              title: Text('$year курс', style: TextStyle(color: textColor)),
+              title: Text(l10n.studyYearLabel(year), style: TextStyle(color: textColor)),
               trailing: provider.userProfile.yearOfStudy == year
                   ? const Icon(Icons.check, color: AppColors.primaryYellow)
                   : null,
@@ -285,16 +276,43 @@ class ProfileSettingsScreen extends StatelessWidget {
     );
   }
 
-  void _showCurrencyPicker(BuildContext context, FinanceProvider provider) {
+  void _showCurrencyPicker(BuildContext context, FinanceProvider provider, AppLocalizations l10n) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final currencies = [
-      {'name': 'Рубль', 'full': 'Российские рубли', 'code': 'RUB', 'symbol': '₽'},
-      {'name': 'Тенге', 'full': 'Казахстанские тенге', 'code': 'KZT', 'symbol': '₸'},
-      {'name': 'Доллар', 'full': 'Доллары США', 'code': 'USD', 'symbol': '\$'},
-      {'name': 'Евро', 'full': 'Евро', 'code': 'EUR', 'symbol': '€'},
-      {'name': 'Бел. рубль', 'full': 'Белорусские рубли', 'code': 'BYN', 'symbol': 'Br'},
-      {'name': 'Юань', 'full': 'Китайские юани', 'code': 'CNY', 'symbol': '¥'},
+    final currencies = l10n.currencies;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Text(l10n.selectCurrency, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textColor)),
+            const Divider(),
+            ...currencies.map((c) => ListTile(
+              leading: Text(c['symbol']!, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryYellow)),
+              title: Text(c['full']!, style: TextStyle(color: textColor)),
+              trailing: provider.selectedCurrency == c['code'] ? const Icon(Icons.check, color: AppColors.primaryYellow) : null,
+              onTap: () {
+                provider.setCurrency(c['code']!);
+                Navigator.pop(context);
+              },
+            )),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showLanguagePicker(BuildContext context, FinanceProvider provider, AppLocalizations l10n) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final languages = [
+      {'flag': '🇷🇺', 'name': 'Русский', 'code': 'ru'},
+      {'flag': '🇬🇧', 'name': 'English', 'code': 'en'},
     ];
 
     showModalBottomSheet(
@@ -306,14 +324,16 @@ class ProfileSettingsScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 12),
-            Text('Выберите валюту', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textColor)),
+            Text(l10n.selectLanguage, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textColor)),
             const Divider(),
-            ...currencies.map((c) => ListTile(
-              leading: Text(c['symbol']!, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryYellow)),
-              title: Text(c['full']!, style: TextStyle(color: textColor)),
-              trailing: provider.selectedCurrency == c['code'] ? const Icon(Icons.check, color: AppColors.primaryYellow) : null,
+            ...languages.map((lang) => ListTile(
+              leading: Text(lang['flag']!, style: const TextStyle(fontSize: 24)),
+              title: Text(lang['name']!, style: TextStyle(color: textColor)),
+              trailing: provider.locale.languageCode == lang['code']
+                  ? const Icon(Icons.check, color: AppColors.primaryYellow)
+                  : null,
               onTap: () {
-                provider.setCurrency(c['code']!);
+                provider.setLocale(Locale(lang['code']!));
                 Navigator.pop(context);
               },
             )),
@@ -343,13 +363,13 @@ class _ThemeToggleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final darkEnabled = themeMode == ThemeMode.dark;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Row(
         children: [
-          // Анимированная иконка: солнце ↔ луна
           SizedBox(
             width: 32,
             height: 32,
@@ -394,7 +414,7 @@ class _ThemeToggleTile extends StatelessWidget {
                     key: ValueKey(darkEnabled),
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      darkEnabled ? 'Тёмная тема' : 'Светлая тема',
+                      darkEnabled ? l10n.darkTheme : l10n.lightTheme,
                       style: AppTextStyles.bodyMedium.copyWith(color: textColor),
                     ),
                   ),
@@ -406,7 +426,7 @@ class _ThemeToggleTile extends StatelessWidget {
                     key: ValueKey('sub_$darkEnabled'),
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      darkEnabled ? 'Тёмная тема включена' : 'Светлая тема включена',
+                      darkEnabled ? l10n.darkThemeEnabled : l10n.lightThemeEnabled,
                       style: AppTextStyles.bodySmall.copyWith(color: secondaryColor),
                     ),
                   ),

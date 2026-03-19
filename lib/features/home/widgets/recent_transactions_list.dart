@@ -6,6 +6,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/transaction.dart';
 import '../../transactions/widgets/transaction_detail_sheet.dart';
 import '../../../providers/finance_provider.dart';
+import '../../../l10n/app_localizations.dart';
 
 class RecentTransactionsList extends StatelessWidget {
   final List<Transaction> transactions;
@@ -24,17 +25,18 @@ class RecentTransactionsList extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Последние операции', style: AppTextStyles.h3.copyWith(color: textColor)),
+            Text(l10n.recentTransactions, style: AppTextStyles.h3.copyWith(color: textColor)),
             GestureDetector(
               onTap: onSeeAll,
               child: Text(
-                'Все',
+                l10n.seeAll,
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: secondaryColor,
                   fontWeight: FontWeight.w500,
@@ -75,8 +77,7 @@ class _TransactionItem extends StatelessWidget {
     final provider = context.read<FinanceProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final fmt = NumberFormat('#,##0', 'ru_RU');
-    final dateStr = DateFormat('d MMM', 'ru_RU').format(transaction.date);
+    final dateStr = DateFormat('d MMM', Localizations.localeOf(context).toString()).format(transaction.date);
 
     return InkWell(
       onTap: () => _showDetail(context),

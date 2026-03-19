@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:math';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models/transaction.dart';
@@ -17,7 +16,7 @@ class FinanceProvider extends ChangeNotifier {
   late UserProfile _userProfile;
   ThemeMode _themeMode = ThemeMode.light;
   String _selectedCurrency = 'RUB';
-  Map<String, double> _rates = {};
+  Locale _locale = const Locale('ru');
   bool _initialized = false;
   int _historyPeriod = 6;
   bool _isReminderEnabled = false;
@@ -25,6 +24,8 @@ class FinanceProvider extends ChangeNotifier {
   bool _isReminderSubscription = false;
 
   bool get initialized => _initialized;
+  Locale get locale => _locale;
+  bool get _isRu => _locale.languageCode == 'ru';
 
   FinanceProvider() {
     _transactions = List.from(MockData.transactions);
@@ -37,6 +38,7 @@ class FinanceProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     
     _selectedCurrency = prefs.getString('selected_currency') ?? 'RUB';
+    _locale = Locale(prefs.getString('locale') ?? 'ru');
 
 
     final txJson = prefs.getString('transactions');
@@ -149,7 +151,9 @@ class FinanceProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  static const List<String> _monthNames = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+  List<String> get _monthNames => _isRu
+      ? ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек']
+      : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   List<Map<String, dynamic>> get monthlyHistory {
     final now = DateTime.now();
@@ -178,20 +182,25 @@ class FinanceProvider extends ChangeNotifier {
       final remaining = convert(budgetRemaining);
       tips.add(FinancialTip(
         icon: '⚠️',
-        title: 'Бюджет на исходе',
-        detail: 'Вы потратили ${(budgetUsedPercent * 100).round()}% месячного бюджета. '
-            'Осталось всего ${remaining.toStringAsFixed(0)} ${currencySymbol} — будьте осторожны с расходами до конца месяца.',
+        title: _isRu ? 'Бюджет на исходе' : 'Budget running out',
+        detail: _isRu
+            ? 'Вы потратили ${(budgetUsedPercent * 100).round()}% месячного бюджета. '
+              'Осталось всего ${remaining.toStringAsFixed(0)} $currencySymbol — будьте осторожны с расходами до конца месяца.'
+            : 'You have spent ${(budgetUsedPercent * 100).round()}% of your monthly budget. '
+              'Only ${remaining.toStringAsFixed(0)} $currencySymbol left — be careful with spending until the end of the month.',
         category: TipCategory.warning,
-        actionLabel: 'Изменить лимиты',
+        actionLabel: _isRu ? 'Изменить лимиты' : 'Edit limits',
         actionRoute: 'profile',
       ));
     } else if (budgetUsedPercent > 0.7) {
       tips.add(FinancialTip(
         icon: '⚠️',
-        title: 'Бюджет заканчивается',
-        detail: 'Потрачено ${(budgetUsedPercent * 100).round()}% месячного бюджета. Планируйте расходы до конца месяца.',
+        title: _isRu ? 'Бюджет заканчивается' : 'Budget is ending',
+        detail: _isRu
+            ? 'Потрачено ${(budgetUsedPercent * 100).round()}% месячного бюджета. Планируйте расходы до конца месяца.'
+            : 'Spent ${(budgetUsedPercent * 100).round()}% of monthly budget. Plan your expenses until the end of the month.',
         category: TipCategory.warning,
-        actionLabel: 'Изменить лимиты',
+        actionLabel: _isRu ? 'Изменить лимиты' : 'Edit limits',
         actionRoute: 'profile',
       ));
     }
@@ -200,8 +209,10 @@ class FinanceProvider extends ChangeNotifier {
     if (forecastRemainingAtEndOfMonth < 0) {
       tips.add(FinancialTip(
         icon: '🔴',
-        title: 'Прогноз: превышение бюджета',
-        detail: 'При текущем темпе трат вы превысите бюджет на ${convert(-forecastRemainingAtEndOfMonth).toStringAsFixed(0)} ${currencySymbol} к концу месяца.',
+        title: _isRu ? 'Прогноз: превышение бюджета' : 'Forecast: budget overrun',
+        detail: _isRu
+            ? 'При текущем темпе трат вы превысите бюджет на ${convert(-forecastRemainingAtEndOfMonth).toStringAsFixed(0)} $currencySymbol к концу месяца.'
+            : 'At the current spending rate you will exceed the budget by ${convert(-forecastRemainingAtEndOfMonth).toStringAsFixed(0)} $currencySymbol by end of month.',
         category: TipCategory.warning,
       ));
     }
@@ -211,12 +222,16 @@ class FinanceProvider extends ChangeNotifier {
     for (final cat in overBudgetCats) {
       tips.add(FinancialTip(
         icon: '🔴',
-        title: 'Превышен лимит: ${cat.title}',
-        detail: 'Вы превысили лимит категории "${cat.title}" на ${convert(cat.spent - cat.monthlyLimit).toStringAsFixed(0)} ${currencySymbol} '
-            '(потрачено ${convert(cat.spent).toStringAsFixed(0)} ${currencySymbol} из ${convert(cat.monthlyLimit).toStringAsFixed(0)} ${currencySymbol}). '
-            'Рекомендуем пересмотреть лимит или сократить траты в этой категории.',
+        title: _isRu ? 'Превышен лимит: ${cat.title}' : 'Limit exceeded: ${cat.title}',
+        detail: _isRu
+            ? 'Вы превысили лимит категории "${cat.title}" на ${convert(cat.spent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
+              '(потрачено ${convert(cat.spent).toStringAsFixed(0)} $currencySymbol из ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
+              'Рекомендуем пересмотреть лимит или сократить траты в этой категории.'
+            : 'You exceeded the "${cat.title}" category limit by ${convert(cat.spent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
+              '(spent ${convert(cat.spent).toStringAsFixed(0)} $currencySymbol of ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
+              'Consider revising the limit or reducing spending in this category.',
         category: TipCategory.warning,
-        actionLabel: 'Изменить лимит',
+        actionLabel: _isRu ? 'Изменить лимит' : 'Edit limit',
         actionRoute: 'profile',
       ));
     }
@@ -227,8 +242,11 @@ class FinanceProvider extends ChangeNotifier {
       tips.add(FinancialTip(
         icon: '🎯',
         title: '${goal.title}: $percent%',
-        detail: 'Прогресс по цели: $percent%. Ещё ${convert(goal.remaining).toStringAsFixed(0)} ${currencySymbol} до цели. '
-            'Рекомендуем откладывать ~${convert(goal.recommendedMonthlySaving).toStringAsFixed(0)} ${currencySymbol}/мес.',
+        detail: _isRu
+            ? 'Прогресс по цели: $percent%. Ещё ${convert(goal.remaining).toStringAsFixed(0)} $currencySymbol до цели. '
+              'Рекомендуем откладывать ~${convert(goal.recommendedMonthlySaving).toStringAsFixed(0)} $currencySymbol/мес.'
+            : 'Goal progress: $percent%. ${convert(goal.remaining).toStringAsFixed(0)} $currencySymbol left to go. '
+              'We recommend saving ~${convert(goal.recommendedMonthlySaving).toStringAsFixed(0)} $currencySymbol/month.',
         category: TipCategory.goal,
         actionRoute: 'goals',
       ));
@@ -243,9 +261,14 @@ class FinanceProvider extends ChangeNotifier {
     if (weekExpense > 0) {
       tips.add(FinancialTip(
         icon: '📅',
-        title: 'Итог недели: ${convert(weekExpense).toStringAsFixed(0)} ${currencySymbol}',
-        detail: 'За эту неделю вы потратили ${convert(weekExpense).toStringAsFixed(0)} ${currencySymbol}. '
-            'Средний расход в день: ${convert(dailyAverageExpense).toStringAsFixed(0)} ${currencySymbol}.',
+        title: _isRu
+            ? 'Итог недели: ${convert(weekExpense).toStringAsFixed(0)} $currencySymbol'
+            : 'Weekly total: ${convert(weekExpense).toStringAsFixed(0)} $currencySymbol',
+        detail: _isRu
+            ? 'За эту неделю вы потратили ${convert(weekExpense).toStringAsFixed(0)} $currencySymbol. '
+              'Средний расход в день: ${convert(dailyAverageExpense).toStringAsFixed(0)} $currencySymbol.'
+            : 'This week you spent ${convert(weekExpense).toStringAsFixed(0)} $currencySymbol. '
+              'Average daily expense: ${convert(dailyAverageExpense).toStringAsFixed(0)} $currencySymbol.',
         category: TipCategory.info,
         actionRoute: 'transactions',
       ));
@@ -297,26 +320,34 @@ class FinanceProvider extends ChangeNotifier {
     return [
       {
         'icon': '🏆',
-        'title': 'Бюджет под контролем',
-        'description': 'Не превышай лимиты ни в одной категории в течение месяца.',
+        'title': _isRu ? 'Бюджет под контролем' : 'Budget in control',
+        'description': _isRu
+            ? 'Не превышай лимиты ни в одной категории в течение месяца.'
+            : 'Don\'t exceed limits in any category for a whole month.',
         'unlocked': !hasOverBudget,
       },
       {
         'icon': '🎯',
-        'title': 'Первая победа',
-        'description': 'Выполни хотя бы одну цель накопления.',
+        'title': _isRu ? 'Первая победа' : 'First victory',
+        'description': _isRu
+            ? 'Выполни хотя бы одну цель накопления.'
+            : 'Complete at least one savings goal.',
         'unlocked': completedGoals > 0,
       },
       {
         'icon': '📊',
-        'title': 'Активный пользователь',
-        'description': 'Добавь 50 или более операций.',
+        'title': _isRu ? 'Активный пользователь' : 'Active user',
+        'description': _isRu
+            ? 'Добавь 50 или более операций.'
+            : 'Add 50 or more transactions.',
         'unlocked': txCount >= 50,
       },
       {
         'icon': '💰',
-        'title': 'Серьёзные накопления',
-        'description': 'Набери 60 и более баллов финансового рейтинга.',
+        'title': _isRu ? 'Серьёзные накопления' : 'Serious savings',
+        'description': _isRu
+            ? 'Набери 60 и более баллов финансового рейтинга.'
+            : 'Reach 60 or more points in the financial rating.',
         'unlocked': score >= 60,
       },
     ];
@@ -356,7 +387,7 @@ class FinanceProvider extends ChangeNotifier {
   /// Возвращает null при успехе, или строку с ошибкой
   String? contributeToGoal(String goalId, double amount) {
     if (amount > totalBalance) {
-      return 'Недостаточно средств на балансе';
+      return _isRu ? 'Недостаточно средств на балансе' : 'Insufficient balance';
     }
     final index = _goals.indexWhere((g) => g.id == goalId);
     if (index != -1) {
@@ -478,7 +509,14 @@ double convertToBase(double amount){
   }
 
   void setThemeMode(ThemeMode mode) {
-  _themeMode = mode;
-  notifyListeners(); // Это заставит всё приложение перерисоваться в новых цветах
-}
+    _themeMode = mode;
+    notifyListeners();
+  }
+
+  Future<void> setLocale(Locale locale) async {
+    _locale = locale;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('locale', locale.languageCode);
+    notifyListeners();
+  }
 }

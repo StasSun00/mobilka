@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/tbank_card.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class FinancialScoreCard extends StatefulWidget {
   final int score;
@@ -26,10 +27,10 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
     return AppColors.expense;
   }
 
-  String get _scoreLabel {
-    if (widget.score >= 70) return 'Отличный результат';
-    if (widget.score >= 40) return 'Хороший результат';
-    return 'Есть куда расти';
+  String _getScoreLabel(AppLocalizations l10n) {
+    if (widget.score >= 70) return l10n.scoreLabelExcellent;
+    if (widget.score >= 40) return l10n.scoreLabelGood;
+    return l10n.scoreLabelLow;
   }
 
   String get _scoreEmoji {
@@ -40,6 +41,7 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final textColor = Theme.of(context).colorScheme.onSurface;
     final budgetScore = widget.breakdown['budget'] ?? 0;
     final goalScore = widget.breakdown['goals'] ?? 0;
@@ -59,7 +61,7 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                     children: [
                       Row(
                         children: [
-                          Text('Финансовый рейтинг', style: AppTextStyles.bodySmall),
+                          Text(l10n.financialRating, style: AppTextStyles.bodySmall),
                           const SizedBox(width: 4),
                           AnimatedRotation(
                             turns: _expanded ? 0.5 : 0,
@@ -91,7 +93,7 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        _scoreLabel,
+                        _getScoreLabel(l10n),
                         style: AppTextStyles.bodySmall.copyWith(color: _scoreColor, fontWeight: FontWeight.w600),
                       ),
                     ],
@@ -113,33 +115,33 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                     Container(height: 1, color: AppColors.border),
                     const SizedBox(height: 12),
                     Text(
-                      'Как считается рейтинг',
+                      l10n.howRatingCalculated,
                       style: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w700, color: textColor),
                     ),
                     const SizedBox(height: 10),
                     _ScoreRow(
-                      label: 'Контроль бюджета',
+                      label: l10n.budgetControl,
                       score: budgetScore,
                       maxScore: 40,
-                      hint: 'Чем меньше трат от бюджета, тем выше балл',
+                      hint: l10n.budgetControlHint,
                       color: budgetScore >= 28 ? AppColors.income : budgetScore >= 16 ? AppColors.primaryYellow : AppColors.expense,
                       textColor: textColor,
                     ),
                     const SizedBox(height: 8),
                     _ScoreRow(
-                      label: 'Прогресс по целям',
+                      label: l10n.goalProgress,
                       score: goalScore,
                       maxScore: 35,
-                      hint: 'Средний процент выполнения всех целей',
+                      hint: l10n.goalProgressHint,
                       color: goalScore >= 25 ? AppColors.income : goalScore >= 12 ? AppColors.primaryYellow : AppColors.expense,
                       textColor: textColor,
                     ),
                     const SizedBox(height: 8),
                     _ScoreRow(
-                      label: 'Активность записей',
+                      label: l10n.activityScore,
                       score: activityScore,
                       maxScore: 25,
-                      hint: 'Максимум достигается при 50+ операциях',
+                      hint: l10n.activityHint,
                       color: activityScore >= 20 ? AppColors.income : activityScore >= 10 ? AppColors.primaryYellow : AppColors.expense,
                       textColor: textColor,
                     ),

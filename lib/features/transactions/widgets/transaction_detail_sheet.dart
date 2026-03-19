@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/transaction.dart';
 import '../../../providers/finance_provider.dart';
+import '../../../l10n/app_localizations.dart';
 
 class TransactionDetailSheet extends StatelessWidget {
   final Transaction transaction;
@@ -21,8 +22,9 @@ class TransactionDetailSheet extends StatelessWidget {
     final bgButColor = isDark ? const Color.fromARGB(255, 55, 55, 55) : const Color.fromARGB(255, 238, 238, 238);
     final textColor = isDark ? const Color.fromARGB(255, 215, 215, 215) : AppColors.textPrimary;
 
-    final fmt = NumberFormat('#,##0.##', 'ru_RU');
-    final dateStr = DateFormat('d MMMM yyyy, HH:mm', 'ru_RU').format(transaction.date);
+    final l10n = AppLocalizations.of(context);
+    final fmt = NumberFormat('#,##0.##', Localizations.localeOf(context).toString());
+    final dateStr = DateFormat('d MMMM yyyy, HH:mm', Localizations.localeOf(context).toString()).format(transaction.date);
     final isExpense = transaction.isExpense;
     final color = isExpense ? AppColors.expense : AppColors.income;
     final sign = isExpense ? '−' : '+';
@@ -105,18 +107,18 @@ class TransactionDetailSheet extends StatelessWidget {
           // Детали
           _DetailRow(
             icon: Icons.category_outlined,
-            label: 'Категория',
-            value: transaction.category.title,
+            label: l10n.detailCategory,
+            value: l10n.categoryTitle(transaction.category),
           ),
           _DetailRow(
             icon: isExpense ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
-            label: 'Тип',
-            value: isExpense ? 'Расход' : 'Доход',
+            label: l10n.detailType,
+            value: isExpense ? l10n.detailExpense : l10n.detailIncome,
             valueColor: color,
           ),
           _DetailRow(
             icon: Icons.calendar_today_outlined,
-            label: 'Дата и время',
+            label: l10n.detailDateTime,
             value: dateStr,
           ),
           const SizedBox(height: 8),

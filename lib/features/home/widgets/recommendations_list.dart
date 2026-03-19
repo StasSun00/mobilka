@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../data/models/financial_tip.dart';
 
 class RecommendationsList extends StatelessWidget {
@@ -23,6 +24,7 @@ class RecommendationsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final l10n = AppLocalizations.of(context);
 
     if (tips.isEmpty) return const SizedBox.shrink();
 
@@ -30,7 +32,7 @@ class RecommendationsList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 24),
-        Text('Советы навигатора 💡', style: AppTextStyles.h3.copyWith(color: textColor)),
+        Text(l10n.navigatorTips, style: AppTextStyles.h3.copyWith(color: textColor)),
         const SizedBox(height: 12),
         ...tips.map((tip) => _TipCard(
               tip: tip,

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../providers/finance_provider.dart';
+import '../../../l10n/app_localizations.dart';
 
 class BalanceCard extends StatelessWidget {
   final double balance;
@@ -22,7 +22,7 @@ class BalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.read<FinanceProvider>();
-    final fmt = NumberFormat('#,##0', 'ru_RU');
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       width: double.infinity,
@@ -35,7 +35,7 @@ class BalanceCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Баланс',
+            l10n.balance,
             style: AppTextStyles.bodyMedium.copyWith(
               color: AppColors.textOnYellow.withOpacity(0.7),
             ),
@@ -50,15 +50,15 @@ class BalanceCard extends StatelessWidget {
             children: [
               _StatChip(
                 icon: Icons.arrow_downward_rounded,
-                label: 'Доходы',
-                amount: '${(provider.convert(monthlyIncome)).toStringAsFixed(2)} ${currency}',
+                label: l10n.income,
+                amount: '${(provider.convert(monthlyIncome)).toStringAsFixed(2)} $currency',
                 color: const Color(0xFF1A7A1A),
               ),
               const SizedBox(width: 12),
               _StatChip(
                 icon: Icons.arrow_upward_rounded,
-                label: 'Расходы',
-                amount: '${(provider.convert(monthlyExpense)).toStringAsFixed(2)} ${currency}',
+                label: l10n.expenses,
+                amount: '${(provider.convert(monthlyExpense)).toStringAsFixed(2)} $currency',
                 color: const Color(0xFFB22222),
               ),
             ],

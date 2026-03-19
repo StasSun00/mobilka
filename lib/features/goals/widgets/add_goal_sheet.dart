@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/goal.dart';
 import '../../../providers/finance_provider.dart';
+import '../../../l10n/app_localizations.dart';
 
 
 class AddGoalSheet extends StatefulWidget {
@@ -62,6 +63,7 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
+    final l10n = AppLocalizations.of(context);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
@@ -87,11 +89,11 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('Новая цель', style: AppTextStyles.h3.copyWith(color: textColor)),
+            Text(l10n.newGoal, style: AppTextStyles.h3.copyWith(color: textColor)),
             const SizedBox(height: 16),
 
             // Эмодзи
-            Text('Иконка', style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8))),
+            Text(l10n.iconLabel, style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8))),
             const SizedBox(height: 8),
             SizedBox(
               height: 48,
@@ -123,7 +125,7 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
             TextField(
               controller: _titleController,
               decoration: InputDecoration(
-                hintText: 'Название цели',
+                hintText: l10n.goalNameHint,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -136,7 +138,7 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
               controller: _amountController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
-                hintText: 'Целевая сумма',
+                hintText: l10n.targetAmountHint,
                 suffixText: '${provider.currencySymbol}',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
@@ -159,7 +161,7 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
                     const Icon(Icons.calendar_today_rounded, size: 18, color: AppColors.textSecondary),
                     const SizedBox(width: 10),
                     Text(
-                      'Срок: ${_targetDate.day}.${_targetDate.month.toString().padLeft(2, '0')}.${_targetDate.year}',
+                      '${l10n.deadline} ${_targetDate.day}.${_targetDate.month.toString().padLeft(2, '0')}.${_targetDate.year}',
                       style: AppTextStyles.bodyMedium.copyWith(color: textColor),
                     ),
                     const Spacer(),
@@ -181,7 +183,7 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   elevation: 0,
                 ),
-                child: Text('Создать цель', style: AppTextStyles.buttonText),
+                child: Text(l10n.createGoal, style: AppTextStyles.buttonText),
               ),
             ),
           ],

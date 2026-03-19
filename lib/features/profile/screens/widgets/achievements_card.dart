@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class AchievementsCard extends StatelessWidget {
   final List<Map<String, dynamic>> achievements;
@@ -20,15 +21,16 @@ class AchievementsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = Theme.of(context).colorScheme.onSurface;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Достижения', style: AppTextStyles.h3.copyWith(color: textColor)),
+        Text(l10n.achievements, style: AppTextStyles.h3.copyWith(color: textColor)),
         const SizedBox(height: 4),
-        Text('Нажми на бейдж, чтобы узнать подробнее', style: AppTextStyles.bodySmall),
+        Text(l10n.tapBadgeForDetails, style: AppTextStyles.bodySmall),
         const SizedBox(height: 12),
         GridView.builder(
           shrinkWrap: true,
@@ -115,6 +117,7 @@ class _BadgeModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
     final textColor = Theme.of(context).colorScheme.onSurface;
@@ -198,7 +201,7 @@ class _BadgeModal extends StatelessWidget {
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  unlocked ? 'Получено!' : 'Ещё не получено',
+                  unlocked ? l10n.unlocked : l10n.notUnlocked,
                   style: AppTextStyles.bodySmall.copyWith(
                     fontWeight: FontWeight.w700,
                     color: unlocked ? AppColors.income : AppColors.textSecondary,
@@ -229,7 +232,7 @@ class _BadgeModal extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Условие',
+                  l10n.conditionLabel,
                   style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 4),
@@ -257,7 +260,7 @@ class _BadgeModal extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              child: const Text('Понятно', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              child: Text(l10n.understood, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             ),
           ),
         ],

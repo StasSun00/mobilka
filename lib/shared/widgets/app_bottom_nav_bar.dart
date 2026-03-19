@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../l10n/app_localizations.dart';
 
 class AppBottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -14,37 +15,19 @@ class AppBottomNavBar extends StatelessWidget {
     this.warningCount = 0,
   });
 
-  static const List<_NavItem> _items = [
-    _NavItem(
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
-      label: 'Главная',
-    ),
-    _NavItem(
-      icon: Icons.receipt_long_outlined,
-      activeIcon: Icons.receipt_long_rounded,
-      label: 'Транзакции',
-    ),
-    _NavItem(
-      icon: Icons.bar_chart_outlined,
-      activeIcon: Icons.bar_chart_rounded,
-      label: 'Аналитика',
-    ),
-    _NavItem(
-      icon: Icons.flag_outlined,
-      activeIcon: Icons.flag_rounded,
-      label: 'Цели',
-    ),
-    _NavItem(
-      icon: Icons.person_outline,
-      activeIcon: Icons.person_rounded,
-      label: 'Профиль',
-    ),
+  static List<_NavItem> _buildItems(AppLocalizations l10n) => [
+    _NavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: l10n.navHome),
+    _NavItem(icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long_rounded, label: l10n.navTransactions),
+    _NavItem(icon: Icons.bar_chart_outlined, activeIcon: Icons.bar_chart_rounded, label: l10n.navAnalytics),
+    _NavItem(icon: Icons.flag_outlined, activeIcon: Icons.flag_rounded, label: l10n.navGoals),
+    _NavItem(icon: Icons.person_outline, activeIcon: Icons.person_rounded, label: l10n.navProfile),
   ];
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = AppLocalizations.of(context);
+    final items = _buildItems(l10n);
 
     final navBarColor = isDark ? const Color(0xFF1A1A1A) : AppColors.navBarBackground;
     final borderColor = isDark ? Colors.white10 : AppColors.border;
@@ -65,9 +48,9 @@ class AppBottomNavBar extends StatelessWidget {
           height: 64,
           child: Row(
             children: List.generate(
-              _items.length,
+              items.length,
               (index) => _NavBarItem(
-                item: _items[index],
+                item: items[index],
                 isActive: index == currentIndex,
                 activeColor: activeColor,
                 inactiveColor: inactiveColor,
