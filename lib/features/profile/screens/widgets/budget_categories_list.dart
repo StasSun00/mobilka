@@ -15,10 +15,12 @@ class BudgetCategoriesList extends StatelessWidget {
 
   // Внутренняя функция для показа диалога быстрого редактирования
   void _showQuickEditDialog(BuildContext context, BudgetCategory category) {
+    final provider = context.read<FinanceProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     // Текстовый контрол1ер, который сразу содержит текущий лимит
-    final controller = TextEditingController(text: category.monthlyLimit.toInt().toString());
+    final baseAmount = provider.convert(category.monthlyLimit.toDouble());
+    final controller = TextEditingController(text: baseAmount.toStringAsFixed(2));
 
     showDialog(
       context: context,
@@ -35,7 +37,7 @@ class BudgetCategoriesList extends StatelessWidget {
               keyboardType: TextInputType.number,
               autofocus: true,
               decoration: InputDecoration(
-                suffixText: '₽',
+                suffixText: '${provider.currencySymbol}',
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(color: AppColors.border)),
@@ -56,10 +58,12 @@ class BudgetCategoriesList extends StatelessWidget {
             onPressed: () {
               // Пытаемся распарсить введенную сумму
               final amount = double.tryParse(controller.text);
+
+              final baseAmount = provider.convertToBase(amount ?? 0.0);
               if (amount != null && amount > 0) {
                 // Если сумма валидна, вызываем метод провайдера
                 // ctx.read, а не watch, потому что мы внутри onPressed
-                ctx.read<FinanceProvider>().updateCategoryLimit(category, amount);
+                ctx.read<FinanceProvider>().updateCategoryLimit(category, baseAmount);
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Лимит категории обновлен')),
@@ -81,6 +85,7 @@ class BudgetCategoriesList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.read<FinanceProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final bgPoleColor = isDark ? Color.fromARGB(255, 50, 50, 50).withOpacity(0.7) : const Color.fromARGB(255, 227, 227, 227);
@@ -134,7 +139,7 @@ class BudgetCategoriesList extends StatelessWidget {
                       children: [
                         Text(cat.title, style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
                         const SizedBox(height: 2),
-                        Text('Лимит: ${fmt.format(cat.monthlyLimit)} ₽',
+                        Text('Лимит: ${provider.convert(cat.monthlyLimit).toStringAsFixed(2)} ${provider.currencySymbol}',
                             style: AppTextStyles.bodySmall
                                 .copyWith(color: textColor.withOpacity(0.6))),
                       ],

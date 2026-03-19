@@ -63,7 +63,7 @@ class GoalsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${fmt.format(provider.totalGoalsSaved)} ₽',
+                    '${(provider.convert(provider.totalGoalsSaved)).toStringAsFixed(2)} ${provider.currencySymbol}',
                     style: AppTextStyles.balanceAmount,
                   ),
                   const SizedBox(height: 8),
@@ -117,6 +117,7 @@ class _GoalCard extends StatelessWidget {
   const _GoalCard({required this.goal});
 
   void _showContribute(BuildContext context, double balance) {
+    final provider = context.read<FinanceProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
 
@@ -142,7 +143,7 @@ class _GoalCard extends StatelessWidget {
                 },
                 decoration: InputDecoration(
                   hintText: 'Сумма',
-                  suffixText: '₽',
+                  suffixText: '${provider.currencySymbol}',
                   errorText: errorText,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
                   focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
@@ -150,7 +151,7 @@ class _GoalCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Доступно: ${NumberFormat('#,##0', 'ru_RU').format(balance)} ₽',
+                'Доступно: ${provider.convert(balance).toStringAsFixed(2)} ${provider.currencySymbol}',
                 style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
               ),
             ],
@@ -167,7 +168,10 @@ class _GoalCard extends StatelessWidget {
                   setState(() => errorText = 'Введите корректную сумму');
                   return;
                 }
-                final error = ctx.read<FinanceProvider>().contributeToGoal(goal.id, amount);
+
+                final baseAmount = provider.convertToBase(amount);
+
+                final error = ctx.read<FinanceProvider>().contributeToGoal(goal.id, baseAmount);
                 if (error != null) {
                   setState(() => errorText = error);
                   return;
@@ -190,6 +194,8 @@ class _GoalCard extends StatelessWidget {
   }
 
   void _showDetail(BuildContext context) {
+    final provider = context.read<FinanceProvider>();
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -199,7 +205,7 @@ class _GoalCard extends StatelessWidget {
         minChildSize: 0.5,
         maxChildSize: 0.95,
         expand: false,
-        builder: (_, scrollController) => GoalDetailSheet(goal: goal),
+        builder: (_, scrollController) => GoalDetailSheet(goal: goal, currencySymbol: provider.currencySymbol, Provider: provider),
       ),
     );
   }
@@ -283,11 +289,11 @@ class _GoalCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${fmt.format(goal.currentAmount)} ₽',
+                  '${provider.convert(goal.currentAmount).toStringAsFixed(2)} ${provider.currencySymbol}',
                   style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600, color: textColor),
                 ),
                 Text(
-                  'из ${fmt.format(goal.targetAmount)} ₽',
+                  'из ${provider.convert(goal.targetAmount).toStringAsFixed(2)} ${provider.currencySymbol}',
                   style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
                 ),
               ],
@@ -296,7 +302,7 @@ class _GoalCard extends StatelessWidget {
             if (!isCompleted) ...[
               const SizedBox(height: 6),
               Text(
-                'Рекомендую откладывать ~${fmt.format(goal.recommendedMonthlySaving)} ₽/мес',
+                'Рекомендую откладывать ~${provider.convert(goal.recommendedMonthlySaving).toStringAsFixed(2)} ${provider.currencySymbol}/мес',
                 style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.6)),
               ),
               const SizedBox(height: 12),

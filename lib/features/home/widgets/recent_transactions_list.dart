@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/transaction.dart';
 import '../../transactions/widgets/transaction_detail_sheet.dart';
+import '../../../providers/finance_provider.dart';
 
 class RecentTransactionsList extends StatelessWidget {
   final List<Transaction> transactions;
   final VoidCallback onSeeAll;
+  final String currencySymbol;
 
   const RecentTransactionsList({
     super.key,
     required this.transactions,
     required this.onSeeAll,
+    required this.currencySymbol,
   });
 
   @override
@@ -40,7 +44,7 @@ class RecentTransactionsList extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        ...transactions.map((t) => _TransactionItem(transaction: t)),
+        ...transactions.map((t) => _TransactionItem(transaction: t, currencySymbol: currencySymbol,)),
       ],
     );
   }
@@ -48,20 +52,27 @@ class RecentTransactionsList extends StatelessWidget {
 
 class _TransactionItem extends StatelessWidget {
   final Transaction transaction;
+  final String currencySymbol;
 
-  const _TransactionItem({required this.transaction});
+  const _TransactionItem({
+    required this.transaction,
+    required this.currencySymbol,
+  });
 
   void _showDetail(BuildContext context) {
+    final currency = context.read<FinanceProvider>().currencySymbol;
+    
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => TransactionDetailSheet(transaction: transaction),
+      builder: (_) => TransactionDetailSheet(transaction: transaction, currencySymbol: currency),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.read<FinanceProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final fmt = NumberFormat('#,##0', 'ru_RU');
@@ -99,7 +110,7 @@ class _TransactionItem extends StatelessWidget {
             ),
           ),
           Text(
-            '${transaction.isExpense ? '−' : '+'}${fmt.format(transaction.amount)} ₽',
+            '${transaction.isExpense ? '−' : '+'}${(provider.convert(transaction.amount)).toStringAsFixed(2)} ${currencySymbol}',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,

@@ -103,6 +103,7 @@ class HomeScreen extends StatelessWidget {
                 balance: provider.totalBalance,
                 monthlyIncome: provider.monthlyIncome,
                 monthlyExpense: provider.monthlyExpense,
+                currency: provider.currencySymbol,
               ),
               const SizedBox(height: 12),
 
@@ -112,6 +113,7 @@ class HomeScreen extends StatelessWidget {
                 budgetUsedPercent: provider.budgetUsedPercent,
                 budgetRemaining: provider.budgetRemaining,
                 monthlyBudget: provider.monthlyBudget,
+                currencySymbol: provider.currencySymbol,
               ),
               const SizedBox(height: 20),
 
@@ -130,6 +132,7 @@ class HomeScreen extends StatelessWidget {
               RecentTransactionsList(
                 transactions: provider.recentTransactions,
                 onSeeAll: onGoToTransactions ?? () {},
+                currencySymbol: provider.currencySymbol,
               ),
               
               RecommendationsList(

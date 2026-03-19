@@ -15,7 +15,12 @@ class FinanceProvider extends ChangeNotifier {
   late List<BudgetCategory> _budgetCategories;
   late UserProfile _userProfile;
   ThemeMode _themeMode = ThemeMode.system;
+  String _selectedCurrency = 'RUB';
+  Map<String, double> _rates = {};
   bool _initialized = false;
+  bool _isReminderEnabled = false;
+  bool _isReminderLimitEnabled = false;
+  bool _isReminderSubscription = false;
 
   bool get initialized => _initialized;
 
@@ -28,6 +33,9 @@ class FinanceProvider extends ChangeNotifier {
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
+    
+    _selectedCurrency = prefs.getString('selected_currency') ?? 'RUB';
+
 
     final txJson = prefs.getString('transactions');
     if (txJson != null) {
@@ -57,6 +65,21 @@ class FinanceProvider extends ChangeNotifier {
   List<BudgetCategory> get budgetCategories => List.unmodifiable(_budgetCategories);
   UserProfile get userProfile => _userProfile;
   ThemeMode get themeMode => _themeMode;
+  bool get isReminderEnabled => _isReminderEnabled;
+  bool get isReminderLimitEnabled => _isReminderLimitEnabled;
+  bool get isReminderSubscription => _isReminderSubscription;
+  String get selectedCurrency => _selectedCurrency;
+  String get currencySymbol {
+  switch (_selectedCurrency) {
+    case 'RUB': return '₽';
+    case 'KZT': return '₸';
+    case 'USD': return '\$';
+    case 'EUR': return '€';
+    case 'BYN': return 'Br';
+    case 'CNY': return '¥';
+    default: return '₽';
+  }
+}
 
   double get monthlyBudget => _userProfile.monthlyBudget;
 
@@ -129,14 +152,14 @@ class FinanceProvider extends ChangeNotifier {
     }
 
     if (forecastRemainingAtEndOfMonth < 0) {
-      tips.add('Прогноз: при текущем темпе вы превысите бюджет на ${(-forecastRemainingAtEndOfMonth).round()} ₽.');
+      tips.add('Прогноз: при текущем темпе вы превысите бюджет на ${(convert(-forecastRemainingAtEndOfMonth).toStringAsFixed(2))} ${currencySymbol}.');
     } else {
-      tips.add('Прогноз: к концу месяца останется ~${forecastRemainingAtEndOfMonth.round()} ₽. Отличный темп!');
+      tips.add('Прогноз: к концу месяца останется ~${convert(forecastRemainingAtEndOfMonth).toStringAsFixed(2)} ${currencySymbol}. Отличный темп!');
     }
 
     final overBudgetCats = _budgetCategories.where((c) => c.isOverBudget).toList();
     for (final cat in overBudgetCats) {
-      tips.add('Превышен лимит "${cat.title}" на ${(cat.spent - cat.monthlyLimit).round()} ₽.');
+      tips.add('Превышен лимит "${cat.title}" на ${convert(cat.spent - cat.monthlyLimit).toStringAsFixed(2)} ${currencySymbol}.');
     }
 
     final macbookGoal = _goals.firstWhere((g) => g.id == 'g1', orElse: () => _goals.first);
@@ -144,13 +167,13 @@ class FinanceProvider extends ChangeNotifier {
 
     tips.add(
         '"${tripGoal.title}": цель выполнена на ${(tripGoal.progressPercent * 100).round()}%. '
-        'Ещё ${tripGoal.remaining.round()} ₽!');
+        'Ещё ${convert(tripGoal.remaining).toStringAsFixed(2)} ${currencySymbol}!');
 
     tips.add(
-        'Для "${macbookGoal.title}" откладывайте ~${macbookGoal.recommendedMonthlySaving.round()} ₽/мес.');
+        'Для "${macbookGoal.title}" откладывайте ~${convert(macbookGoal.recommendedMonthlySaving).toStringAsFixed(2)} ${currencySymbol}/мес.');
 
     tips.add(
-        'Средний расход в день: ${dailyAverageExpense.round()} ₽. '
+        'Средний расход в день: ${convert(dailyAverageExpense).toStringAsFixed(2)} ${currencySymbol}. '
         'Правило 50/30/20: 50% на нужды, 30% желания, 20% накопления.');
 
     return tips;
@@ -188,6 +211,54 @@ class FinanceProvider extends ChangeNotifier {
     return null;
   }
 
+  void setCurrency(String code) async {
+  _selectedCurrency = code;
+  notifyListeners();
+
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('selected_currency', code);
+}
+
+double convert(double amount){
+  
+  switch (_selectedCurrency) {
+    case 'RUB': return amount;
+    case 'KZT': return amount*5.760000;
+    case 'USD': return amount*0.012030;
+    case 'EUR': return amount*0.010563;
+    case 'BYN': return amount*0.036458;
+    case 'CNY': return amount*0.082539;
+    default: return amount;
+  }
+}
+
+double convertToBase(double amount){
+  switch (_selectedCurrency) {
+    case 'RUB': return amount;
+    case 'KZT': return amount / 5.760000;
+    case 'USD': return amount / 0.012030;
+    case 'EUR': return amount / 0.010563;
+    case 'BYN': return amount / 0.036458;
+    case 'CNY': return amount / 0.082539;
+    default: return amount;
+  }
+}
+
+  void toggleReminder(bool value){
+    _isReminderEnabled = value;
+    notifyListeners();
+  }
+
+  void toggleReminderLimit(bool value){
+    _isReminderLimitEnabled = value;
+    notifyListeners();
+  }
+
+  void toggleReminderSubscription(bool value){
+    _isReminderSubscription = value;
+    notifyListeners();
+  }
+  
   void addGoal(Goal goal) {
     _goals.add(goal);
     notifyListeners();

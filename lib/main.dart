@@ -9,11 +9,14 @@ import 'package:flutter_localizations/flutter_localizations.dart'; // Пакет
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final financeProvider = FinanceProvider();
+  await financeProvider.init();
+
   await initializeDateFormatting('ru_RU', null);
 
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => FinanceProvider(),
+    ChangeNotifierProvider.value(
+      value: financeProvider,
       child: const MyApp(),
     ),
   );

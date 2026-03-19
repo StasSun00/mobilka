@@ -14,10 +14,13 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   void _showBudgetDialog(BuildContext context, double current) {
+    final provider = context.read<FinanceProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
 
-    final controller = TextEditingController(text: current.toInt().toString());
+    final convertedAmount = provider.convert(current);
+
+    final controller = TextEditingController(text: convertedAmount.toStringAsFixed(2));
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -29,7 +32,7 @@ class ProfileScreen extends StatelessWidget {
           autofocus: true,
           decoration: InputDecoration(
             hintText: 'Сумма',
-            suffixText: '₽',
+            suffixText: '${provider.currencySymbol}',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
           ),
@@ -42,8 +45,11 @@ class ProfileScreen extends StatelessWidget {
           ElevatedButton(
             onPressed: () {
               final amount = double.tryParse(controller.text);
+
+              final baseAmount = provider.convertToBase(amount ?? 0.0);
+
               if (amount != null && amount > 0) {
-                ctx.read<FinanceProvider>().updateMonthlyBudget(amount);
+                ctx.read<FinanceProvider>().updateMonthlyBudget(baseAmount);
                 Navigator.pop(ctx);
               }
             },
@@ -65,7 +71,7 @@ class ProfileScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
 
-    final provider = context.read<FinanceProvider>();
+    final provider = context.watch<FinanceProvider>();
     final fmt = NumberFormat('#,##0', 'ru_RU');
     final profile = context.select<FinanceProvider, dynamic>((p) => p.userProfile);
 
@@ -130,7 +136,7 @@ class ProfileScreen extends StatelessWidget {
             // Статистика
             Row(
               children: [
-                Expanded(child: _StatCard(label: 'Баланс', color: textColor, value: '${fmt.format(provider.totalBalance)} ₽')),
+                Expanded(child: _StatCard(label: 'Баланс', color: textColor, value: '${provider.convert(provider.totalBalance).toStringAsFixed(2)} ${provider.currencySymbol}')),
                 const SizedBox(width: 8),
                 Expanded(child: _StatCard(label: 'Целей', color: textColor, value: '${provider.goals.length}')),
                 const SizedBox(width: 8),
@@ -149,8 +155,8 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       Text('Месячный бюджет', style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8))),
                       const SizedBox(height: 2),
-                      Text('${fmt.format(provider.monthlyBudget)} ₽', style: AppTextStyles.h3.copyWith(color: textColor)),
-                    ],
+                      Text('${provider.convert(provider.monthlyBudget).toStringAsFixed(2)} ${provider.currencySymbol}', style: AppTextStyles.h3.copyWith(color: textColor)),
+                    ],  
                   ),
                   OutlinedButton(
                     onPressed: () => _showBudgetDialog(context, provider.monthlyBudget),

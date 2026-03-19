@@ -27,11 +27,14 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
     final amount = double.tryParse(_amountController.text.replaceAll(',', '.'));
     if (title.isEmpty || amount == null || amount <= 0) return;
 
+    final provider = context.read<FinanceProvider>();
+    final amountInBaseCurrency = provider.convertToBase(amount);
+
     final goal = Goal(
       id: context.read<FinanceProvider>().generateId(),
       title: title,
       emoji: _selectedEmoji,
-      targetAmount: amount,
+      targetAmount: amountInBaseCurrency,
       currentAmount: 0,
       targetDate: _targetDate,
     );
@@ -58,6 +61,8 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<FinanceProvider>();
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final bgColor = isDark ? const Color.fromARGB(255, 19, 19, 19) : Colors.white;
@@ -132,7 +137,7 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 hintText: 'Целевая сумма',
-                suffixText: '₽',
+                suffixText: '${provider.currencySymbol}',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

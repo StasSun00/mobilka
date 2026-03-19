@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/transaction.dart';
+import '../../../providers/finance_provider.dart';
 
 class TransactionDetailSheet extends StatelessWidget {
   final Transaction transaction;
+  final String currencySymbol;
 
-  const TransactionDetailSheet({super.key, required this.transaction});
+  const TransactionDetailSheet({super.key, required this.transaction, required this.currencySymbol});
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.read<FinanceProvider>();
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? const Color.fromARGB(255, 18, 18, 18) : Colors.white;
     final bgButColor = isDark ? const Color.fromARGB(255, 55, 55, 55) : const Color.fromARGB(255, 238, 238, 238);
@@ -80,7 +85,7 @@ class TransactionDetailSheet extends StatelessWidget {
 
           // Сумма
           Text(
-            '$sign${fmt.format(transaction.amount)} ₽',
+            '$sign${fmt.format(provider.convert(transaction.amount))} ${currencySymbol}',
             style: TextStyle(
               fontSize: 32,
               fontWeight: FontWeight.w700,

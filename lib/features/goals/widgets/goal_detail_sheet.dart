@@ -9,8 +9,10 @@ import '../../../providers/finance_provider.dart';
 
 class GoalDetailSheet extends StatelessWidget {
   final Goal goal;
+  final String currencySymbol;
+  final FinanceProvider Provider;
 
-  const GoalDetailSheet({super.key, required this.goal});
+  const GoalDetailSheet({super.key, required this.goal, required this.currencySymbol, required this.Provider});
 
   String _formatDate(DateTime date) {
     final months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -50,7 +52,7 @@ class GoalDetailSheet extends StatelessWidget {
     final fmt = NumberFormat('#,##0', 'ru_RU');
     final tips = <String>[];
 
-    tips.add('Откладывайте ~${fmt.format(goal.recommendedMonthlySaving.round())} ₽ в месяц, чтобы достичь цели к сроку.');
+    tips.add('Откладывайте ~${Provider.convert(goal.recommendedMonthlySaving).toStringAsFixed(2)} ${currencySymbol} в месяц, чтобы достичь цели к сроку.');
 
     if (goal.progressPercent < 0.3) {
       tips.add('Попробуйте метод «1% от дохода»: каждый раз при получении денег сразу откладывайте 1–5% на цели.');
@@ -102,6 +104,8 @@ class GoalDetailSheet extends StatelessWidget {
   }
 
   void _showContribute(BuildContext context, double balance) {
+    final provider = context.read<FinanceProvider>();
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
 
@@ -127,7 +131,7 @@ class GoalDetailSheet extends StatelessWidget {
                 },
                 decoration: InputDecoration(
                   hintText: 'Сумма',
-                  suffixText: '₽',
+                  suffixText: '${provider.currencySymbol}',
                   errorText: errorText,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
                   focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
@@ -135,12 +139,12 @@ class GoalDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Доступно: ${NumberFormat('#,##0', 'ru_RU').format(balance)} ₽',
+                'Доступно: ${(provider.convert(balance).toStringAsFixed(2))} ${provider.currencySymbol}',
                 style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
               ),
               if (goal.remaining > 0)
                 Text(
-                  'До цели: ${NumberFormat('#,##0', 'ru_RU').format(goal.remaining)} ₽',
+                  'До цели: ${provider.convert(goal.remaining).toStringAsFixed(2)} ${provider.currencySymbol}',
                   style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
                 ),
             ],
@@ -157,7 +161,10 @@ class GoalDetailSheet extends StatelessWidget {
                   setState(() => errorText = 'Введите корректную сумму');
                   return;
                 }
-                final error = ctx.read<FinanceProvider>().contributeToGoal(goal.id, amount);
+
+                final baseAmount = provider.convertToBase(amount);
+
+                final error = ctx.read<FinanceProvider>().contributeToGoal(goal.id, baseAmount);
                 if (error != null) {
                   setState(() => errorText = error);
                   return;
@@ -315,14 +322,14 @@ class GoalDetailSheet extends StatelessWidget {
                         _InfoRow(
                           label: 'Накоплено',
                           label_color: textColor.withOpacity(0.6),
-                          value: '${fmt.format(currentGoal.currentAmount)} ₽',
+                          value: '${provider.convert(currentGoal.currentAmount).toStringAsFixed(2)} ${provider.currencySymbol}',
                           valueColor: AppColors.income,
                         ),
                         const Divider(height: 16, color: AppColors.border),
                         _InfoRow(
                           label: 'Цель',
                           label_color: textColor.withOpacity(0.6),
-                          value: '${fmt.format(currentGoal.targetAmount)} ₽',
+                          value: '${provider.convert(currentGoal.targetAmount).toStringAsFixed(2)} ${provider.currencySymbol}',
                           valueColor: textColor,
                         ),
                         if (!isCompleted) ...[
@@ -330,7 +337,7 @@ class GoalDetailSheet extends StatelessWidget {
                           _InfoRow(
                             label: 'Осталось накопить',
                             label_color: textColor.withOpacity(0.6),
-                            value: '${fmt.format(currentGoal.remaining)} ₽',
+                            value: '${provider.convert(currentGoal.remaining).toStringAsFixed(2)} ${provider.currencySymbol}',
                             valueColor: AppColors.expense,
                           ),
                           const Divider(height: 16, color: AppColors.border),

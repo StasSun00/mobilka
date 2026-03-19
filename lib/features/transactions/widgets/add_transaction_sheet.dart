@@ -67,6 +67,10 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
   void _submit() {
     final amount = double.tryParse(_amountController.text.replaceAll(',', '.'));
     if (amount == null || amount <= 0) return;
+
+    final provider = context.read<FinanceProvider>();
+    final amountInBaseCurrency = provider.convertToBase(amount);
+
     final title = _titleController.text.trim().isEmpty
         ? _category.title
         : _titleController.text.trim();
@@ -75,7 +79,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
       id: context.read<FinanceProvider>().generateId(),
       type: _type,
       category: _category,
-      amount: amount,
+      amount: amountInBaseCurrency,
       title: title,
       date: DateTime.now(),
     );
@@ -157,7 +161,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
               decoration: InputDecoration(
                 hintText: '0',
                 hintStyle: AppTextStyles.h2.copyWith(color: AppColors.textSecondary),
-                suffixText: '₽',
+                suffixText: '${context.read<FinanceProvider>().currencySymbol}',
                 suffixStyle: AppTextStyles.h2.copyWith(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),

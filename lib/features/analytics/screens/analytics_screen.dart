@@ -53,9 +53,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 children: [
                   Text('Март 2026', style: TextStyle(fontSize: 13, color: textColor, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 4),
-                  Text('${fmt.format(totalExpense)} ₽', style: AppTextStyles.balanceAmount.copyWith(color: textColor)),
+                  Text('${(provider.convert(totalExpense)).toStringAsFixed(2)} ${provider.currencySymbol}', style: AppTextStyles.balanceAmount.copyWith(color: textColor)),
                   const SizedBox(height: 4),
-                  Text('потрачено из ${fmt.format(provider.monthlyBudget)} ₽', style: TextStyle(fontSize: 13, color: textColor.withOpacity(0.75))),
+                  Text('потрачено из ${(provider.convert(provider.monthlyBudget)).toStringAsFixed(2)} ${provider.currencySymbol}', style: TextStyle(fontSize: 13, color: textColor.withOpacity(0.75))),
                   const SizedBox(height: 12),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
@@ -160,7 +160,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             const SizedBox(width: 8),
                             Expanded(child: Text(cat.title, style: AppTextStyles.bodyMedium.copyWith(color: textColor))),
                             Text(
-                              '${fmt.format(cat.spent)} / ${fmt.format(cat.monthlyLimit)} ₽',
+                              '${(provider.convert(cat.spent)).toStringAsFixed(2)} / ${(provider.convert(cat.monthlyLimit)).toStringAsFixed(2)} ${provider.currencySymbol}',
                               style: AppTextStyles.bodySmall.copyWith(
                                 color: isOver ? AppColors.expense : textColor,
                                 fontWeight: isOver ? FontWeight.w600 : FontWeight.w400,
@@ -184,7 +184,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: Text(
-                              'Превышен на ${fmt.format(cat.spent - cat.monthlyLimit)} ₽',
+                              'Превышен на ${(provider.convert(cat.spent - cat.monthlyLimit)).toStringAsFixed(2)} ${provider.currencySymbol}',
                               style: AppTextStyles.bodySmall.copyWith(color: AppColors.expense),
                             ),
                           ),
@@ -213,7 +213,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         getTooltipItem: (group, groupIndex, rod, rodIndex) {
                           final label = rodIndex == 0 ? 'Доход' : 'Расход';
                           final fmt2 = NumberFormat('#,##0', 'ru_RU');
-                          return BarTooltipItem('$label\n${fmt2.format(rod.toY)} ₽', const TextStyle(color: Colors.white, fontSize: 12));
+                          return BarTooltipItem('$label\n${(provider.convert(rod.toY)).toStringAsFixed(2)} ${provider.currencySymbol}', const TextStyle(color: Colors.white, fontSize: 12));
                         },
                       ),
                     ),
