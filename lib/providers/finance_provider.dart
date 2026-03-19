@@ -1,13 +1,12 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models/transaction.dart';
 import '../data/models/goal.dart';
 import '../data/models/budget_category.dart';
 import '../data/models/user_profile.dart';
-import '../data/models/financial_tip.dart';
 import '../data/mock/mock_data.dart';
 
 class FinanceProvider extends ChangeNotifier {
@@ -15,7 +14,13 @@ class FinanceProvider extends ChangeNotifier {
   late List<Goal> _goals;
   late List<BudgetCategory> _budgetCategories;
   late UserProfile _userProfile;
+  ThemeMode _themeMode = ThemeMode.system;
+  String _selectedCurrency = 'RUB';
+  Map<String, double> _rates = {};
   bool _initialized = false;
+  bool _isReminderEnabled = false;
+  bool _isReminderLimitEnabled = false;
+  bool _isReminderSubscription = false;
 
   bool get initialized => _initialized;
 
@@ -28,6 +33,9 @@ class FinanceProvider extends ChangeNotifier {
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
+    
+    _selectedCurrency = prefs.getString('selected_currency') ?? 'RUB';
+
 
     final txJson = prefs.getString('transactions');
     if (txJson != null) {
@@ -56,6 +64,22 @@ class FinanceProvider extends ChangeNotifier {
   List<Goal> get goals => List.unmodifiable(_goals);
   List<BudgetCategory> get budgetCategories => List.unmodifiable(_budgetCategories);
   UserProfile get userProfile => _userProfile;
+  ThemeMode get themeMode => _themeMode;
+  bool get isReminderEnabled => _isReminderEnabled;
+  bool get isReminderLimitEnabled => _isReminderLimitEnabled;
+  bool get isReminderSubscription => _isReminderSubscription;
+  String get selectedCurrency => _selectedCurrency;
+  String get currencySymbol {
+  switch (_selectedCurrency) {
+    case 'RUB': return '₽';
+    case 'KZT': return '₸';
+    case 'USD': return '\$';
+    case 'EUR': return '€';
+    case 'BYN': return 'Br';
+    case 'CNY': return '¥';
+    default: return '₽';
+  }
+}
 
   double get monthlyBudget => _userProfile.monthlyBudget;
 
@@ -118,189 +142,41 @@ class FinanceProvider extends ChangeNotifier {
 
   List<Map<String, dynamic>> get monthlyHistory => MockData.monthlyHistory;
 
-  double get weeklyExpense {
-    final weekAgo = DateTime.now().subtract(const Duration(days: 7));
-    return _transactions
-        .where((t) => t.isExpense && t.date.isAfter(weekAgo))
-        .fold(0.0, (sum, t) => sum + t.amount);
-  }
-
-  final Set<String> _readWarningTitles = {};
-
-  void markWarningRead(String title) {
-    if (_readWarningTitles.add(title)) notifyListeners();
-  }
-
-  int get warningTipsCount => recommendations
-      .where((t) => t.category == TipCategory.warning && !_readWarningTitles.contains(t.title))
-      .length;
-
-  List<FinancialTip> get recommendations {
-    final warnings = <FinancialTip>[];
-    final others = <FinancialTip>[];
+  List<String> get recommendations {
+    final tips = <String>[];
 
     if (budgetUsedPercent > 0.9) {
-      warnings.add(FinancialTip(
-        icon: '⚠️',
-        title: 'Бюджет на исходе',
-        detail: 'Вы потратили ${(budgetUsedPercent * 100).round()}% месячного бюджета. '
-            'Осталось всего ${budgetRemaining.round()} ₽ — будьте осторожны с расходами до конца месяца.',
-        category: TipCategory.warning,
-        actionLabel: 'Изменить лимиты',
-        actionRoute: 'profile',
-      ));
+      tips.add('Вы потратили ${(budgetUsedPercent * 100).round()}% бюджета. Будьте осторожны с расходами!');
     } else if (budgetUsedPercent > 0.7) {
-      others.add(FinancialTip(
-        icon: '📊',
-        title: 'Бюджет под контролем',
-        detail: 'Потрачено ${(budgetUsedPercent * 100).round()}% месячного бюджета. '
-            'Осталось ${budgetRemaining.round()} ₽ — планируйте расходы до конца месяца.',
-        category: TipCategory.info,
-      ));
+      tips.add('Потрачено ${(budgetUsedPercent * 100).round()}% месячного бюджета. Планируйте расходы до конца месяца.');
     }
 
     if (forecastRemainingAtEndOfMonth < 0) {
-      warnings.add(FinancialTip(
-        icon: '🔴',
-        title: 'Прогноз: превышение бюджета',
-        detail: 'При текущем темпе трат вы превысите бюджет на ${(-forecastRemainingAtEndOfMonth).round()} ₽. '
-            'Средний расход в день: ${dailyAverageExpense.round()} ₽. Постарайтесь сократить необязательные траты.',
-        category: TipCategory.warning,
-        actionLabel: 'Посмотреть аналитику',
-        actionRoute: 'analytics',
-      ));
+      tips.add('Прогноз: при текущем темпе вы превысите бюджет на ${(convert(-forecastRemainingAtEndOfMonth).toStringAsFixed(2))} ${currencySymbol}.');
     } else {
-      others.add(FinancialTip(
-        icon: '✅',
-        title: 'Прогноз: всё идёт хорошо',
-        detail: 'К концу месяца останется ~${forecastRemainingAtEndOfMonth.round()} ₽. '
-            'Средний расход в день: ${dailyAverageExpense.round()} ₽. Отличный темп — продолжайте в том же духе!',
-        category: TipCategory.success,
-      ));
+      tips.add('Прогноз: к концу месяца останется ~${convert(forecastRemainingAtEndOfMonth).toStringAsFixed(2)} ${currencySymbol}. Отличный темп!');
     }
 
     final overBudgetCats = _budgetCategories.where((c) => c.isOverBudget).toList();
     for (final cat in overBudgetCats) {
-      warnings.add(FinancialTip(
-        icon: '🔴',
-        title: 'Превышен лимит: ${cat.title}',
-        detail: 'Вы превысили лимит категории "${cat.title}" на ${(cat.spent - cat.monthlyLimit).round()} ₽ '
-            '(потрачено ${cat.spent.round()} ₽ из ${cat.monthlyLimit.round()} ₽). '
-            'Рекомендуем пересмотреть лимит или сократить траты в этой категории.',
-        category: TipCategory.warning,
-        actionLabel: 'Изменить лимит',
-        actionRoute: 'profile',
-      ));
+      tips.add('Превышен лимит "${cat.title}" на ${convert(cat.spent - cat.monthlyLimit).toStringAsFixed(2)} ${currencySymbol}.');
     }
 
-    if (_goals.isNotEmpty) {
-      final tripGoal = _goals.firstWhere((g) => g.id == 'g2', orElse: () => _goals.first);
-      others.add(FinancialTip(
-        icon: '🎯',
-        title: '${tripGoal.title}: ${(tripGoal.progressPercent * 100).round()}%',
-        detail: 'До цели осталось ${tripGoal.remaining.round()} ₽. '
-            'Рекомендуемый ежемесячный взнос: ~${tripGoal.recommendedMonthlySaving.round()} ₽/мес. '
-            'Срок: до ${tripGoal.targetDate.month}.${tripGoal.targetDate.year}.',
-        category: TipCategory.goal,
-        actionLabel: 'Пополнить цель',
-        actionRoute: 'goals',
-      ));
+    final macbookGoal = _goals.firstWhere((g) => g.id == 'g1', orElse: () => _goals.first);
+    final tripGoal = _goals.firstWhere((g) => g.id == 'g2', orElse: () => _goals.first);
 
-      final macbookGoal = _goals.firstWhere((g) => g.id == 'g1', orElse: () => _goals.first);
-      others.add(FinancialTip(
-        icon: '💰',
-        title: '${macbookGoal.title}: ${(macbookGoal.progressPercent * 100).round()}%',
-        detail: 'Откладывайте ~${macbookGoal.recommendedMonthlySaving.round()} ₽/мес. '
-            'Накоплено: ${macbookGoal.currentAmount.round()} ₽ из ${macbookGoal.targetAmount.round()} ₽.',
-        category: TipCategory.goal,
-        actionLabel: 'Пополнить цель',
-        actionRoute: 'goals',
-      ));
-    }
+    tips.add(
+        '"${tripGoal.title}": цель выполнена на ${(tripGoal.progressPercent * 100).round()}%. '
+        'Ещё ${convert(tripGoal.remaining).toStringAsFixed(2)} ${currencySymbol}!');
 
-    // Еженедельный итог — по воскресеньям (или всегда если есть данные за неделю)
-    if (DateTime.now().weekday == DateTime.sunday || weeklyExpense > 0) {
-      others.add(FinancialTip(
-        icon: '📅',
-        title: 'Итог недели: ${NumberFormat('#,##0', 'ru_RU').format(weeklyExpense)} ₽',
-        detail: 'За последние 7 дней вы потратили ${NumberFormat('#,##0', 'ru_RU').format(weeklyExpense)} ₽. '
-            'Это ${dailyAverageExpense > 0 ? (weeklyExpense / (dailyAverageExpense * 7) * 100).round() : 100}% '
-            'от прогнозируемого недельного расхода.',
-        category: TipCategory.info,
-        actionLabel: 'Все транзакции',
-        actionRoute: 'transactions',
-      ));
-    }
+    tips.add(
+        'Для "${macbookGoal.title}" откладывайте ~${convert(macbookGoal.recommendedMonthlySaving).toStringAsFixed(2)} ${currencySymbol}/мес.');
 
-    others.add(FinancialTip(
-      icon: '💡',
-      title: 'Правило 50/30/20',
-      detail: 'Средний расход в день: ${dailyAverageExpense.round()} ₽. '
-          'Правило: 50% дохода — нужды (жильё, еда, транспорт), '
-          '30% — желания (развлечения, кафе), 20% — накопления и цели.',
-      category: TipCategory.info,
-    ));
+    tips.add(
+        'Средний расход в день: ${convert(dailyAverageExpense).toStringAsFixed(2)} ${currencySymbol}. '
+        'Правило 50/30/20: 50% на нужды, 30% желания, 20% накопления.');
 
-    return [...warnings, ...others];
-  }
-
-  int get financialScore {
-    final breakdown = financialScoreBreakdown;
-    return (breakdown['budget']! + breakdown['goals']! + breakdown['activity']!).clamp(0, 100);
-  }
-
-  Map<String, int> get financialScoreBreakdown {
-    final budgetScore = ((1.0 - budgetUsedPercent.clamp(0.0, 1.0)) * 40).round().clamp(0, 40);
-    final goalScore = _goals.isEmpty
-        ? 0
-        : (_goals.fold(0.0, (s, g) => s + g.progressPercent) / _goals.length * 35).round().clamp(0, 35);
-    final activityScore = ((_transactions.length / 50.0).clamp(0.0, 1.0) * 25).round().clamp(0, 25);
-    return {'budget': budgetScore, 'goals': goalScore, 'activity': activityScore};
-  }
-
-  List<Map<String, dynamic>> get achievements {
-    final history = MockData.monthlyHistory;
-    int streak = 0;
-    for (int i = history.length - 1; i >= 0; i--) {
-      final inc = history[i]['income'] as double;
-      final exp = history[i]['expense'] as double;
-      if (exp <= inc) {
-        streak++;
-      } else {
-        break;
-      }
-    }
-    final budgetStreak = streak >= 2;
-    final firstGoalDone = _goals.any((g) => g.isCompleted);
-    final manyTransactions = _transactions.length >= 50;
-    final bigSavings = totalGoalsSaved > 50000;
-
-    return [
-      {
-        'title': 'Бюджет под контролем',
-        'description': 'Не превысил бюджет 2 месяца подряд',
-        'icon': '🏆',
-        'unlocked': budgetStreak,
-      },
-      {
-        'title': 'Первая победа',
-        'description': 'Первая цель выполнена',
-        'icon': '🎯',
-        'unlocked': firstGoalDone,
-      },
-      {
-        'title': 'Активный пользователь',
-        'description': '50+ операций записано',
-        'icon': '📊',
-        'unlocked': manyTransactions,
-      },
-      {
-        'title': 'Серьёзные накопления',
-        'description': 'Накоплено более 50 000 ₽',
-        'icon': '💰',
-        'unlocked': bigSavings,
-      },
-    ];
+    return tips;
   }
 
   // --- Мутации ---
@@ -335,6 +211,54 @@ class FinanceProvider extends ChangeNotifier {
     return null;
   }
 
+  void setCurrency(String code) async {
+  _selectedCurrency = code;
+  notifyListeners();
+
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('selected_currency', code);
+}
+
+double convert(double amount){
+  
+  switch (_selectedCurrency) {
+    case 'RUB': return amount;
+    case 'KZT': return amount*5.760000;
+    case 'USD': return amount*0.012030;
+    case 'EUR': return amount*0.010563;
+    case 'BYN': return amount*0.036458;
+    case 'CNY': return amount*0.082539;
+    default: return amount;
+  }
+}
+
+double convertToBase(double amount){
+  switch (_selectedCurrency) {
+    case 'RUB': return amount;
+    case 'KZT': return amount / 5.760000;
+    case 'USD': return amount / 0.012030;
+    case 'EUR': return amount / 0.010563;
+    case 'BYN': return amount / 0.036458;
+    case 'CNY': return amount / 0.082539;
+    default: return amount;
+  }
+}
+
+  void toggleReminder(bool value){
+    _isReminderEnabled = value;
+    notifyListeners();
+  }
+
+  void toggleReminderLimit(bool value){
+    _isReminderLimitEnabled = value;
+    notifyListeners();
+  }
+
+  void toggleReminderSubscription(bool value){
+    _isReminderSubscription = value;
+    notifyListeners();
+  }
+  
   void addGoal(Goal goal) {
     _goals.add(goal);
     notifyListeners();
@@ -349,21 +273,6 @@ class FinanceProvider extends ChangeNotifier {
 
   void updateMonthlyBudget(double amount) {
     _userProfile.monthlyBudget = amount;
-    notifyListeners();
-  }
-
-  void updateUserProfile({
-    String? name,
-    String? avatarInitials,
-    String? university,
-    String? faculty,
-    int? yearOfStudy,
-  }) {
-    if (name != null) _userProfile.name = name;
-    if (avatarInitials != null) _userProfile.avatarInitials = avatarInitials;
-    if (university != null) _userProfile.university = university;
-    if (faculty != null) _userProfile.faculty = faculty;
-    if (yearOfStudy != null) _userProfile.yearOfStudy = yearOfStudy;
     notifyListeners();
   }
 
@@ -390,4 +299,9 @@ class FinanceProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  void setThemeMode(ThemeMode mode) {
+  _themeMode = mode;
+  notifyListeners(); // Это заставит всё приложение перерисоваться в новых цветах
+}
 }

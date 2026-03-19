@@ -26,7 +26,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   DateTimeRange? _customRange;
   TransactionCategory? _categoryFilter;
   int _touchedPieIndex = -1;
-
+  
   // Фильтр только по дате и категории (без типа) — для карточек
   List<Transaction> _baseFiltered(List<Transaction> all) {
     final now = DateTime.now();
@@ -55,6 +55,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   void _showAddSheet(TransactionType type) {
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -64,15 +65,19 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   void _showDetail(Transaction t) {
+    final provider = context.read<FinanceProvider>();
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => TransactionDetailSheet(transaction: t),
+      builder: (_) => TransactionDetailSheet(transaction: t, currencySymbol: provider.currencySymbol),
     );
   }
 
   Future<void> _pickCustomRange() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     final now = DateTime.now();
     final range = await showDateRangePicker(
       context: context,
@@ -82,11 +87,17 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       locale: const Locale('ru'),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
+          colorScheme: isDark ? (ColorScheme.dark(
             primary: AppColors.primaryYellow,
-            onPrimary: AppColors.textOnYellow,
-            onSurface: AppColors.textPrimary,
-          ),
+            onPrimary: Colors.black,
+            onSurface: Colors.white,
+            secondaryContainer: const Color.fromARGB(255, 255, 224, 72).withOpacity(0.3),
+          )) : (ColorScheme.light(
+            primary: AppColors.primaryYellow,
+            onPrimary: Colors.black,
+            onSurface: Colors.black,
+            secondaryContainer: const Color.fromARGB(255, 255, 224, 72).withOpacity(0.3),
+          )),
         ),
         child: child!,
       ),
@@ -100,9 +111,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   void _showCategoryPicker(BuildContext ctx) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final bgColor = isDark ? Color.fromARGB(255, 19, 19, 19) : Color.fromARGB(255, 255, 255, 255);
+
     showModalBottomSheet(
       context: ctx,
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -114,7 +129,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: Row(
                 children: [
-                  Text('Категория', style: AppTextStyles.h3),
+                  Text('Категория', style: AppTextStyles.h3.copyWith(color: textColor)),
                   const Spacer(),
                   if (_categoryFilter != null)
                     TextButton(
@@ -122,7 +137,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         setState(() => _categoryFilter = null);
                         Navigator.of(ctx).pop();
                       },
-                      child: const Text('Сбросить', style: TextStyle(color: AppColors.textSecondary)),
+                      child: Text('Сбросить', style: TextStyle(color: textColor)),
                     ),
                 ],
               ),
@@ -142,7 +157,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       ),
                       child: Center(child: Text(cat.emoji, style: const TextStyle(fontSize: 20))),
                     ),
-                    title: Text(cat.title, style: AppTextStyles.bodyMedium),
+                    title: Text(cat.title, style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
                     trailing: sel ? const Icon(Icons.check_rounded, color: AppColors.primaryYellow) : null,
                     onTap: () {
                       setState(() => _categoryFilter = sel ? null : cat);
@@ -160,6 +175,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
+
     final provider = context.watch<FinanceProvider>();
     final fmt = NumberFormat('#,##0', 'ru_RU');
 
@@ -196,9 +215,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text('Операции', style: AppTextStyles.appBarTitle),
+        title: Text('Операции', style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
       ),
       body: SafeArea(
         child: Column(
@@ -215,7 +233,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   Expanded(
                     child: _TypeCard(
                       label: 'Расходы',
-                      amount: totalExpense,
+                      currencySymbol: provider.currencySymbol,
+                      amount: provider.convert(totalExpense),
                       fmt: fmt,
                       color: AppColors.expense,
                       selected: _typeFilter == _TypeFilter.expense,
@@ -232,7 +251,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   Expanded(
                     child: _TypeCard(
                       label: 'Доходы',
-                      amount: totalIncome,
+                      currencySymbol: provider.currencySymbol,
+                      amount: provider.convert(totalIncome),
                       fmt: fmt,
                       color: AppColors.income,
                       selected: _typeFilter == _TypeFilter.income,
@@ -254,7 +274,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               duration: const Duration(milliseconds: 280),
               curve: Curves.easeInOut,
               child: _typeFilter != _TypeFilter.all && ringEntries.isNotEmpty
-                  ? _buildRingChart(ringEntries, ringTotal, fmt)
+                  ? _buildRingChart(ringEntries, ringTotal, fmt, provider.currencySymbol, provider)
                   : const SizedBox.shrink(),
             ),
 
@@ -293,7 +313,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   ? Center(
                       child: Text(
                         'Нет операций',
-                        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                        style: AppTextStyles.bodyMedium.copyWith(color: textColor),
                       ),
                     )
                   : ListView.builder(
@@ -317,6 +337,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                             ),
                             ...items.map((t) => _TransactionTile(
                                   transaction: t,
+                                  currencySymbol: provider.currencySymbol,
                                   onTap: () => _showDetail(t),
                                 )),
                           ],
@@ -340,6 +361,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   Widget _buildTopRow(BuildContext context) {
     final dateFmt = DateFormat('d MMM', 'ru_RU');
     final isCustom = _period == _PeriodFilter.custom && _customRange != null;
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final bgColor = isDark ? const Color.fromARGB(255, 48, 48, 48) : AppColors.surface;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -412,7 +437,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             child: Container(
               width: 34, height: 34,
               decoration: BoxDecoration(
-                color: isCustom ? AppColors.primaryYellow : AppColors.surface,
+                color: isCustom ? AppColors.primaryYellow : bgColor,
                 borderRadius: BorderRadius.circular(10),
                 border: isCustom ? null : Border.all(color: AppColors.border),
               ),
@@ -430,7 +455,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             child: Container(
               width: 34, height: 34,
               decoration: BoxDecoration(
-                color: _categoryFilter != null ? AppColors.primaryYellow : AppColors.surface,
+                color: _categoryFilter != null ? AppColors.primaryYellow : bgColor,
                 borderRadius: BorderRadius.circular(10),
                 border: _categoryFilter == null ? Border.all(color: AppColors.border) : null,
               ),
@@ -447,17 +472,23 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   Widget _buildRingChart(
+
     List<MapEntry<TransactionCategory, double>> entries,
     double total,
     NumberFormat fmt,
+    String currencySymbol,
+    FinanceProvider provider,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color.fromARGB(255, 48, 48, 48) : AppColors.surface;
+
     final color = _typeFilter == _TypeFilter.expense ? AppColors.expense : AppColors.income;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: bgColor,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
@@ -509,15 +540,15 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        fmt.format(total),
+                        provider.convert(total).toStringAsFixed(2),
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 10,
                           fontWeight: FontWeight.w700,
                           color: color,
                         ),
                       ),
                       Text(
-                        '₽',
+                        '${currencySymbol}',
                         style: TextStyle(fontSize: 10, color: color.withOpacity(0.7)),
                       ),
                     ],
@@ -582,6 +613,7 @@ class _TypeCard extends StatelessWidget {
   final bool selected;
   final List<Transaction> transactions;
   final VoidCallback onTap;
+  final String currencySymbol;
 
   const _TypeCard({
     required this.label,
@@ -591,10 +623,15 @@ class _TypeCard extends StatelessWidget {
     required this.selected,
     required this.transactions,
     required this.onTap,
+    required this.currencySymbol,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final arrowColor = isDark ? Colors.black : Colors.white;
+
     final total = transactions.fold(0.0, (s, t) => s + t.amount);
     final catMap = <TransactionCategory, double>{};
     for (final t in transactions) {
@@ -629,8 +666,8 @@ class _TypeCard extends StatelessWidget {
                     label == 'Расходы'
                         ? Icons.arrow_upward_rounded
                         : Icons.arrow_downward_rounded,
-                    color: Colors.white,
                     size: 14,
+                    color: arrowColor,
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -646,11 +683,11 @@ class _TypeCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '${fmt.format(amount)} ₽',
-              style: const TextStyle(
+              '${(amount).toStringAsFixed(2)} $currencySymbol',
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: textColor,
               ),
             ),
             const SizedBox(height: 8),
@@ -693,12 +730,16 @@ class _PeriodChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color.fromARGB(255, 66, 66, 66) : const Color.fromARGB(255, 237, 237, 237);
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryYellow : AppColors.surface,
+          color: selected ? AppColors.primaryYellow : bgColor,
           borderRadius: BorderRadius.circular(20),
           border: selected ? null : Border.all(color: AppColors.border),
         ),
@@ -707,7 +748,7 @@ class _PeriodChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-            color: selected ? AppColors.textOnYellow : AppColors.textSecondary,
+            color: selected ? AppColors.textOnYellow : textColor,
           ),
         ),
       ),
@@ -720,11 +761,17 @@ class _PeriodChip extends StatelessWidget {
 class _TransactionTile extends StatelessWidget {
   final Transaction transaction;
   final VoidCallback onTap;
+  final String currencySymbol;
 
-  const _TransactionTile({required this.transaction, required this.onTap});
+  const _TransactionTile({required this.transaction, required this.onTap, required this.currencySymbol});
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.read<FinanceProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
+
     final fmt = NumberFormat('#,##0', 'ru_RU');
     return InkWell(
       onTap: onTap,
@@ -755,18 +802,18 @@ class _TransactionTile extends StatelessWidget {
                   Text(
                     transaction.title,
                     style: AppTextStyles.bodyMedium
-                        .copyWith(fontWeight: FontWeight.w500),
+                        .copyWith(fontWeight: FontWeight.w500, color: textColor),
                   ),
                   Text(
                     transaction.category.title,
                     style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.textSecondary),
+                        .copyWith(color: secondaryColor),
                   ),
                 ],
               ),
             ),
             Text(
-              '${transaction.isExpense ? '−' : '+'}${fmt.format(transaction.amount)} ₽',
+              '${transaction.isExpense ? '−' : '+'}${((provider.convert(transaction.amount))).toStringAsFixed(2)} ${currencySymbol}',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,

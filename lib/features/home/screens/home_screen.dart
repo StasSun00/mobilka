@@ -46,8 +46,11 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
+
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.primaryYellow,
@@ -67,12 +70,12 @@ class HomeScreen extends StatelessWidget {
                       Text(
                         '${_greeting()},',
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
+                          color: secondaryColor,
                         ),
                       ),
                       Text(
                         provider.userProfile.name.split(' ').first,
-                        style: AppTextStyles.h2,
+                        style: AppTextStyles.h2.copyWith(color: textColor),
                       ),
                     ],
                   ),
@@ -100,6 +103,7 @@ class HomeScreen extends StatelessWidget {
                 balance: provider.totalBalance,
                 monthlyIncome: provider.monthlyIncome,
                 monthlyExpense: provider.monthlyExpense,
+                currency: provider.currencySymbol,
               ),
               const SizedBox(height: 12),
 
@@ -109,11 +113,12 @@ class HomeScreen extends StatelessWidget {
                 budgetUsedPercent: provider.budgetUsedPercent,
                 budgetRemaining: provider.budgetRemaining,
                 monthlyBudget: provider.monthlyBudget,
+                currencySymbol: provider.currencySymbol,
               ),
               const SizedBox(height: 20),
 
               // Быстрые действия
-              Text('Быстрые действия', style: AppTextStyles.h3),
+              Text('Быстрые действия', style: AppTextStyles.h3.copyWith(color: textColor)),
               const SizedBox(height: 12),
               QuickActionsRow(
                 onAddExpense: () => _showAddSheet(context, TransactionType.expense),
@@ -127,6 +132,7 @@ class HomeScreen extends StatelessWidget {
               RecentTransactionsList(
                 transactions: provider.recentTransactions,
                 onSeeAll: onGoToTransactions ?? () {},
+                currencySymbol: provider.currencySymbol,
               ),
               
               RecommendationsList(

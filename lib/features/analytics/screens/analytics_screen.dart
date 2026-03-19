@@ -21,11 +21,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     final fmt = NumberFormat('#,##0', 'ru_RU');
     final expenseMap = provider.expenseByCategory;
     final totalExpense = provider.monthlyExpense;
     final categories = provider.budgetCategories;
     final history = provider.monthlyHistory;
+
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
 
     // Данные для pie chart (только категории с расходами)
     final pieEntries = expenseMap.entries
@@ -34,9 +38,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       ..sort((a, b) => b.value.compareTo(a.value));
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text('Аналитика', style: AppTextStyles.appBarTitle),
+        title: Text('Аналитика', style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
       ),
       body: SafeArea(
         child: ListView(
@@ -48,11 +51,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Март 2026', style: TextStyle(fontSize: 13, color: AppColors.textOnYellow, fontWeight: FontWeight.w500)),
+                  Text('Март 2026', style: TextStyle(fontSize: 13, color: textColor, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 4),
-                  Text('${fmt.format(totalExpense)} ₽', style: AppTextStyles.balanceAmount),
+                  Text('${(provider.convert(totalExpense)).toStringAsFixed(2)} ${provider.currencySymbol}', style: AppTextStyles.balanceAmount.copyWith(color: textColor)),
                   const SizedBox(height: 4),
-                  Text('потрачено из ${fmt.format(provider.monthlyBudget)} ₽', style: TextStyle(fontSize: 13, color: AppColors.textOnYellow.withOpacity(0.75))),
+                  Text('потрачено из ${(provider.convert(provider.monthlyBudget)).toStringAsFixed(2)} ${provider.currencySymbol}', style: TextStyle(fontSize: 13, color: textColor.withOpacity(0.75))),
                   const SizedBox(height: 12),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
@@ -70,7 +73,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
             // Pie Chart
             if (pieEntries.isNotEmpty) ...[
-              Text('Структура расходов', style: AppTextStyles.h3),
+              Text('Структура расходов', style: AppTextStyles.h3.copyWith(color: textColor)),
               const SizedBox(height: 12),
               TBankCard(
                 child: Column(
@@ -129,7 +132,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           children: [
                             Container(width: 10, height: 10, decoration: BoxDecoration(color: e.key.color, shape: BoxShape.circle)),
                             const SizedBox(width: 4),
-                            Text('${e.key.title} $percent%', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                            Text('${e.key.title} $percent%', style: AppTextStyles.bodySmall.copyWith(color: textColor)),
                           ],
                         );
                       }).toList(),
@@ -141,7 +144,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ],
 
             // Категории с прогресс-барами
-            Text('Бюджет по категориям', style: AppTextStyles.h3),
+            Text('Бюджет по категориям', style: AppTextStyles.h3.copyWith(color: textColor)),
             const SizedBox(height: 12),
             TBankCard(
               child: Column(
@@ -155,11 +158,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           children: [
                             Text(cat.emoji, style: const TextStyle(fontSize: 18)),
                             const SizedBox(width: 8),
-                            Expanded(child: Text(cat.title, style: AppTextStyles.bodyMedium)),
+                            Expanded(child: Text(cat.title, style: AppTextStyles.bodyMedium.copyWith(color: textColor))),
                             Text(
-                              '${fmt.format(cat.spent)} / ${fmt.format(cat.monthlyLimit)} ₽',
+                              '${(provider.convert(cat.spent)).toStringAsFixed(2)} / ${(provider.convert(cat.monthlyLimit)).toStringAsFixed(2)} ${provider.currencySymbol}',
                               style: AppTextStyles.bodySmall.copyWith(
-                                color: isOver ? AppColors.expense : AppColors.textSecondary,
+                                color: isOver ? AppColors.expense : textColor,
                                 fontWeight: isOver ? FontWeight.w600 : FontWeight.w400,
                               ),
                             ),
@@ -181,7 +184,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: Text(
-                              'Превышен на ${fmt.format(cat.spent - cat.monthlyLimit)} ₽',
+                              'Превышен на ${(provider.convert(cat.spent - cat.monthlyLimit)).toStringAsFixed(2)} ${provider.currencySymbol}',
                               style: AppTextStyles.bodySmall.copyWith(color: AppColors.expense),
                             ),
                           ),
@@ -194,9 +197,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             const SizedBox(height: 16),
 
             // Bar Chart — 6 месяцев
-            Text('Доходы и расходы', style: AppTextStyles.h3),
+            Text('Доходы и расходы', style: AppTextStyles.h3.copyWith(color: textColor)),
             const SizedBox(height: 4),
-            Text('Последние 6 месяцев', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+            Text('Последние 6 месяцев', style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.6))),
             const SizedBox(height: 12),
             TBankCard(
               child: SizedBox(
@@ -210,7 +213,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         getTooltipItem: (group, groupIndex, rod, rodIndex) {
                           final label = rodIndex == 0 ? 'Доход' : 'Расход';
                           final fmt2 = NumberFormat('#,##0', 'ru_RU');
-                          return BarTooltipItem('$label\n${fmt2.format(rod.toY)} ₽', const TextStyle(color: Colors.white, fontSize: 12));
+                          return BarTooltipItem('$label\n${(provider.convert(rod.toY)).toStringAsFixed(2)} ${provider.currencySymbol}', const TextStyle(color: Colors.white, fontSize: 12));
                         },
                       ),
                     ),
@@ -223,7 +226,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             final month = history[value.toInt()]['month'] as String;
                             return Padding(
                               padding: const EdgeInsets.only(top: 6),
-                              child: Text(month, style: AppTextStyles.label.copyWith(color: AppColors.textSecondary)),
+                              child: Text(month, style: AppTextStyles.label.copyWith(color: textColor)),
                             );
                           },
                           reservedSize: 28,
@@ -291,11 +294,14 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+
     return Row(
       children: [
         Container(width: 12, height: 12, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
         const SizedBox(width: 6),
-        Text(label, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+        Text(label, style: AppTextStyles.bodySmall.copyWith(color: textColor)),
       ],
     );
   }

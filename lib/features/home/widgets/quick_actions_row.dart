@@ -17,6 +17,12 @@ class QuickActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final analyticsBg = isDark ? const Color.fromARGB(255, 255, 255, 255).withOpacity(0.2) : AppColors.surface;
+    final analyticsIcon = isDark ? Colors.white70 : AppColors.textPrimary;
+    final goalsIcon = isDark ? AppColors.primaryYellow : AppColors.accentDark;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -24,29 +30,29 @@ class QuickActionsRow extends StatelessWidget {
           icon: Icons.remove_rounded,
           label: 'Расход',
           onTap: onAddExpense,
-          color: AppColors.expense.withOpacity(0.1),
+          color: AppColors.expense.withOpacity(isDark ? 0.3 : 0.2),
           iconColor: AppColors.expense,
         ),
         _ActionButton(
           icon: Icons.add_rounded,
           label: 'Доход',
           onTap: onAddIncome,
-          color: AppColors.income.withOpacity(0.1),
+          color: AppColors.income.withOpacity(isDark ? 0.3 : 0.2),
           iconColor: AppColors.income,
         ),
         _ActionButton(
           icon: Icons.flag_rounded,
           label: 'Цели',
           onTap: onGoToGoals,
-          color: AppColors.primaryYellow.withOpacity(0.2),
+          color: AppColors.primaryYellow.withOpacity(isDark ? 0.7 : 0.2),
           iconColor: AppColors.accentDark,
         ),
         _ActionButton(
           icon: Icons.bar_chart_rounded,
           label: 'Аналитика',
           onTap: onGoToAnalytics,
-          color: AppColors.surface,
-          iconColor: AppColors.textPrimary,
+          color: analyticsBg,
+          iconColor: analyticsIcon,
         ),
       ],
     );
@@ -70,6 +76,9 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -86,9 +95,9 @@ class _ActionButton extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: AppColors.textSecondary,
+              color: secondaryColor,
               fontWeight: FontWeight.w500,
             ),
           ),

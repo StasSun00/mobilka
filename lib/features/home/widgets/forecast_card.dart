@@ -1,5 +1,7 @@
+import 'package:best_mobile_app_tb/providers/finance_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../shared/widgets/tbank_card.dart';
@@ -9,6 +11,7 @@ class ForecastCard extends StatelessWidget {
   final double budgetUsedPercent;
   final double budgetRemaining;
   final double monthlyBudget;
+  final String currencySymbol;
 
   const ForecastCard({
     super.key,
@@ -16,10 +19,12 @@ class ForecastCard extends StatelessWidget {
     required this.budgetUsedPercent,
     required this.budgetRemaining,
     required this.monthlyBudget,
+    required this.currencySymbol,
   });
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.read<FinanceProvider>();
     final fmt = NumberFormat('#,##0', 'ru_RU');
     final isPositive = forecast >= 0;
     final forecastColor = isPositive ? AppColors.income : AppColors.expense;
@@ -41,7 +46,7 @@ class ForecastCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${isPositive ? '+' : '−'}${fmt.format(forecast.abs())} ₽',
+                '${isPositive ? '+' : '−'}${(provider.convert(forecast.abs())).toStringAsFixed(2)} ${currencySymbol}',
                 style: AppTextStyles.h2.copyWith(color: forecastColor),
               ),
               const Spacer(),
@@ -74,11 +79,11 @@ class ForecastCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Бюджет: ${fmt.format(monthlyBudget)} ₽',
+                'Бюджет: ${(provider.convert(monthlyBudget)).toStringAsFixed(2)} ${currencySymbol}',
                 style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
               ),
               Text(
-                'Осталось: ${fmt.format(budgetRemaining)} ₽',
+                'Осталось: ${(provider.convert(budgetRemaining)).toStringAsFixed(2)} ${currencySymbol}',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: budgetUsedPercent > 0.8 ? AppColors.expense : AppColors.textSecondary,
                   fontWeight: FontWeight.w600,
