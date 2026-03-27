@@ -384,7 +384,28 @@ class FinanceProvider extends ChangeNotifier {
     _persist();
   }
 
-  /// Возвращает null при успехе, или строку с ошибкой
+  void deleteTransaction(String transactionId) {
+    final index = _transactions.indexWhere((t) => t.id == transactionId);
+  
+    if (index != -1) {
+      final transaction = _transactions[index];
+
+      if (transaction.isExpense) {
+        final catIndex = _budgetCategories
+            .indexWhere((c) => c.category == transaction.category);
+        if (catIndex != -1) {
+          _budgetCategories[catIndex].spent -= transaction.amount;
+        }
+      }
+
+      _transactions.removeAt(index);
+
+      notifyListeners();
+
+      _persist();
+    }
+}
+
   String? contributeToGoal(String goalId, double amount) {
     if (amount > totalBalance) {
       return _isRu ? 'Недостаточно средств на балансе' : 'Insufficient balance';
