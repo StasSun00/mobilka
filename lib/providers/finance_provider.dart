@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models/transaction.dart';
@@ -26,8 +27,9 @@ class FinanceProvider extends ChangeNotifier {
   bool get _isRu => _locale.languageCode == 'ru';
 
   bool _dailyReminder = true;
-  bool limitNotifications = true;
-  bool marketingEmail = false;
+  bool _limitNotifications = true;
+  bool _marketingEmail = false;
+  bool _isEmailSending = false;
 
   FinanceProvider() {
     _transactions = List.from(MockData.transactions);
@@ -43,6 +45,9 @@ class FinanceProvider extends ChangeNotifier {
     _locale = Locale(prefs.getString('locale') ?? 'ru');
     
     _dailyReminder = prefs.getBool('daily_reminder') ?? true;
+    _limitNotifications = prefs.getBool('limit_notifications') ?? true;
+    _marketingEmail = prefs.getBool('marketing_email') ?? false;
+
 
     final savedTheme = prefs.getString('theme_mode');
     if (savedTheme != null) {
@@ -81,10 +86,19 @@ class FinanceProvider extends ChangeNotifier {
     await prefs.setString('theme_mode', _themeMode.name);
   }
 
-  Future<void> _persistNotificationSettings(bool value) async{
+  Future<void> _persistNotificationSettingsDaily(bool value) async{
     final prefs = await SharedPreferences.getInstance();
-
     await prefs.setBool('daily_reminder', value);
+  }
+
+  Future<void> _persistNotificationSettingsLimit(bool value) async{
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('limit_notifications', value);
+  }
+
+  Future<void> _persistNotificationSettingsMarket(bool value) async{
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('marketing_email', value);
   }
 
   // --- Геттеры ---
@@ -107,6 +121,9 @@ class FinanceProvider extends ChangeNotifier {
 }
 
   bool get dailyReminder => _dailyReminder;
+  bool get limitNotifications => _limitNotifications;
+  bool get marketingEmail => _marketingEmail;
+  bool get isEmailSending => _isEmailSending;
 
   double get monthlyBudget => _userProfile.monthlyBudget;
 
@@ -404,9 +421,54 @@ class FinanceProvider extends ChangeNotifier {
       if (catIndex != -1) {
         _budgetCategories[catIndex].spent += transaction.amount;
       }
+
+      _checkBudgetNotifications(transaction);
     }
     notifyListeners();
     _persist();
+  }
+
+  void _checkBudgetNotifications(Transaction lastTx) {
+    if (!limitNotifications) return; // Если в настройках выключено — выходим
+
+    // 1. Проверка общего месячного бюджета (через твой геттер)
+    final double usedPercent = budgetUsedPercent;
+    
+    if (usedPercent >= 1.0) {
+      NotificationService.showInstantNotification(
+        id: 2,
+        title: _isRu ? 'Лимит превышен! 🚨' : 'Limit exceeded! 🚨',
+        body: _isRu 
+            ? 'Вы израсходовали 100% месячного бюджета.' 
+            : 'You have spent 100% of your monthly budget.',
+      );
+    } else if (usedPercent >= 0.8) {
+      // Чтобы уведомление не спамило при каждой покупке после 80%, 
+      // можно добавить логику проверки, но для демо-версии и так отлично.
+      NotificationService.showInstantNotification(
+        id: 3,
+        title: _isRu ? 'Бюджет на исходе ⚠️' : 'Budget is running out ⚠️',
+        body: _isRu 
+            ? 'Потрачено уже 80% вашего лимита. Будьте осторожны!' 
+            : '80% of your budget is spent. Be careful!',
+      );
+    }
+
+    // 2. Дополнительно: проверка лимита конкретной категории
+    final category = _budgetCategories.firstWhere(
+      (c) => c.category == lastTx.category,
+      orElse: () => _budgetCategories[0],
+    );
+
+    if (category.spent > category.monthlyLimit && category.monthlyLimit > 0) {
+      NotificationService.showInstantNotification(
+        id: category.hashCode, // Уникальный ID для каждой категории
+        title: _isRu ? 'Лимит категории превышен' : 'Category limit exceeded',
+        body: _isRu 
+            ? 'В категории "${category.title}" превышен лимит!' 
+            : 'Limit for "${category.title}" has been exceeded!',
+      );
+    }
   }
 
   void deleteTransaction(String transactionId) {
@@ -486,20 +548,22 @@ double convertToBase(double amount){
     NotificationService.scheduleDailyNotification(value);
 
     notifyListeners(); 
-    _persistNotificationSettings(value); 
+    _persistNotificationSettingsDaily(value); 
 
   }
 
   void toggleLimitNotifications(bool value) {
-    limitNotifications = value;
+    _limitNotifications = value;
+
     notifyListeners();
-    _persist(); 
+    _persistNotificationSettingsLimit(value); 
   }
 
   void toggleMarketingEmail(bool value) {
-    marketingEmail = value;
+    _marketingEmail = value;
+
     notifyListeners();
-    _persist();
+    _persistNotificationSettingsMarket(value);
   }
   
   void addGoal(Goal goal) {
@@ -573,4 +637,44 @@ double convertToBase(double amount){
     await prefs.setString('locale', locale.languageCode);
     notifyListeners();
   }
+
+  Future<void> sendPromoEmail(String email, String name, double monthlyBudget) async {
+  
+  if (email.isEmpty) return;
+
+  final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
+
+  _isEmailSending = true;
+  notifyListeners();
+
+  try {
+    final response = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'service_id': 'service_9cwn6l9',
+        'template_id': 'template_f57lcok',
+        'user_id': 'kOYr-Z7dj9JnOxvEu',
+        'template_params': {
+          'name': name,
+          'email': email,
+          'promo_code': 'STUDENT2026',
+          'message': monthlyBudget.toString(),
+        },
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      print('Письмо успешно отправлено!');
+    } else {
+      print('Ошибка: ${response.body}');
+    }
+  } catch (e) {
+    print('Ошибка сети: $e');
+  } finally {
+    _isEmailSending = false;
+    notifyListeners();
+  }
+}
+
 }

@@ -18,6 +18,7 @@ class ProfileSettingsScreen extends StatelessWidget {
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final secondaryColor = isDark ? Colors.white54 : AppColors.textSecondary;
     final headerColor = isDark ? Colors.white54 : const Color(0xFF6C6C70);
+    final isSending = provider.isEmailSending;
 
     final profile = provider.userProfile;
 
@@ -213,6 +214,24 @@ class ProfileSettingsScreen extends StatelessWidget {
                 onChanged: (v) => provider.toggleMarketingEmail(v),
               ),
             ],
+          ),
+
+          // Внутри ListView в настройках:
+          ListTile(
+            title: const Text('Получать спецпредложения'),
+            subtitle: const Text('Отправить тестовое рекламное письмо на почту'),
+            leading: const Icon(Icons.mail_outline, color: AppColors.primaryYellow),
+            trailing: isSending 
+              ? const SizedBox(
+                  width: 20, height: 20, 
+                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryYellow)
+                )
+              : const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: isSending ? null : () {
+              provider.sendPromoEmail(profile.email, '${profile.firstName} ${profile.lastName}', profile.monthlyBudget);
+              
+                const SnackBar(content: Text('Рекламное письмо отправлено на вашу почту!'));
+            },
           ),
 
           // ─── О ПРИЛОЖЕНИИ ─────────────────────────────────────
