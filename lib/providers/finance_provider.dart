@@ -19,13 +19,14 @@ class FinanceProvider extends ChangeNotifier {
   Locale _locale = const Locale('ru');
   bool _initialized = false;
   int _historyPeriod = 6;
-  bool _isReminderEnabled = false;
-  bool _isReminderLimitEnabled = false;
-  bool _isReminderSubscription = false;
 
   bool get initialized => _initialized;
   Locale get locale => _locale;
   bool get _isRu => _locale.languageCode == 'ru';
+
+  bool dailyReminder = true;
+  bool limitNotifications = true;
+  bool marketingEmail = false;
 
   FinanceProvider() {
     _transactions = List.from(MockData.transactions);
@@ -83,9 +84,6 @@ class FinanceProvider extends ChangeNotifier {
   List<BudgetCategory> get budgetCategories => List.unmodifiable(_budgetCategories);
   UserProfile get userProfile => _userProfile;
   ThemeMode get themeMode => _themeMode;
-  bool get isReminderEnabled => _isReminderEnabled;
-  bool get isReminderLimitEnabled => _isReminderLimitEnabled;
-  bool get isReminderSubscription => _isReminderSubscription;
   String get selectedCurrency => _selectedCurrency;
   String get currencySymbol {
   switch (_selectedCurrency) {
@@ -472,19 +470,22 @@ double convertToBase(double amount){
   }
 }
 
-  void toggleReminder(bool value){
-    _isReminderEnabled = value;
-    notifyListeners();
+  void toggleDailyReminder(bool value) {
+    dailyReminder = value; 
+    notifyListeners(); 
+    _persist(); 
   }
 
-  void toggleReminderLimit(bool value){
-    _isReminderLimitEnabled = value;
+  void toggleLimitNotifications(bool value) {
+    limitNotifications = value;
     notifyListeners();
+    _persist(); 
   }
 
-  void toggleReminderSubscription(bool value){
-    _isReminderSubscription = value;
+  void toggleMarketingEmail(bool value) {
+    marketingEmail = value;
     notifyListeners();
+    _persist();
   }
   
   void addGoal(Goal goal) {
