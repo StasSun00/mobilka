@@ -8,6 +8,7 @@ import '../data/models/budget_category.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/financial_tip.dart';
 import '../data/mock/mock_data.dart';
+import '../data/service/notification_service.dart';
 
 class FinanceProvider extends ChangeNotifier {
   late List<Transaction> _transactions;
@@ -24,7 +25,7 @@ class FinanceProvider extends ChangeNotifier {
   Locale get locale => _locale;
   bool get _isRu => _locale.languageCode == 'ru';
 
-  bool dailyReminder = true;
+  bool _dailyReminder = true;
   bool limitNotifications = true;
   bool marketingEmail = false;
 
@@ -40,6 +41,8 @@ class FinanceProvider extends ChangeNotifier {
     
     _selectedCurrency = prefs.getString('selected_currency') ?? 'RUB';
     _locale = Locale(prefs.getString('locale') ?? 'ru');
+    
+    _dailyReminder = prefs.getBool('daily_reminder') ?? true;
 
     final savedTheme = prefs.getString('theme_mode');
     if (savedTheme != null) {
@@ -78,6 +81,12 @@ class FinanceProvider extends ChangeNotifier {
     await prefs.setString('theme_mode', _themeMode.name);
   }
 
+  Future<void> _persistNotificationSettings(bool value) async{
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setBool('daily_reminder', value);
+  }
+
   // --- Геттеры ---
   List<Transaction> get transactions => List.unmodifiable(_transactions);
   List<Goal> get goals => List.unmodifiable(_goals);
@@ -96,6 +105,8 @@ class FinanceProvider extends ChangeNotifier {
     default: return '₽';
   }
 }
+
+  bool get dailyReminder => _dailyReminder;
 
   double get monthlyBudget => _userProfile.monthlyBudget;
 
@@ -471,9 +482,12 @@ double convertToBase(double amount){
 }
 
   void toggleDailyReminder(bool value) {
-    dailyReminder = value; 
+    _dailyReminder = value;
+    NotificationService.scheduleDailyNotification(value);
+
     notifyListeners(); 
-    _persist(); 
+    _persistNotificationSettings(value); 
+
   }
 
   void toggleLimitNotifications(bool value) {

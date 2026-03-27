@@ -7,12 +7,18 @@ import 'providers/finance_provider.dart';
 import 'navigation/main_navigation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
+import 'data/service/notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await NotificationService.init();
+
   final financeProvider = FinanceProvider();
   await financeProvider.init();
 
+  await NotificationService.scheduleDailyNotification(financeProvider.dailyReminder);
+  
   await initializeDateFormatting('ru_RU', null);
   await initializeDateFormatting('en_US', null);
 
