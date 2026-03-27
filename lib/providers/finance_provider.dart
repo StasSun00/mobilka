@@ -40,6 +40,18 @@ class FinanceProvider extends ChangeNotifier {
     _selectedCurrency = prefs.getString('selected_currency') ?? 'RUB';
     _locale = Locale(prefs.getString('locale') ?? 'ru');
 
+    final savedTheme = prefs.getString('theme_mode');
+    if (savedTheme != null) {
+      _themeMode = ThemeMode.values.firstWhere(
+        (e) => e.name == savedTheme,
+        orElse: () => ThemeMode.light,
+      );
+    }
+
+    final profileJson = prefs.getString('user_profile');
+    if (profileJson != null){
+      _userProfile = UserProfile.fromJson(jsonDecode(profileJson));
+    }
 
     final txJson = prefs.getString('transactions');
     if (txJson != null) {
@@ -61,6 +73,8 @@ class FinanceProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('transactions', jsonEncode(_transactions.map((t) => t.toJson()).toList()));
     await prefs.setString('goals', jsonEncode(_goals.map((g) => g.toJson()).toList()));
+    await prefs.setString('user_profile', jsonEncode(_userProfile.toJson()));
+    await prefs.setString('theme_mode', _themeMode.name);
   }
 
   // --- Геттеры ---
@@ -368,6 +382,7 @@ class FinanceProvider extends ChangeNotifier {
       monthlyBudget: _userProfile.monthlyBudget,
     );
     notifyListeners();
+    _persist();
   }
 
   // --- Мутации ---
@@ -486,6 +501,7 @@ double convertToBase(double amount){
   void updateMonthlyBudget(double amount) {
     _userProfile.monthlyBudget = amount;
     notifyListeners();
+    _persist();
   }
 
   String generateId() =>
@@ -532,6 +548,7 @@ double convertToBase(double amount){
   void setThemeMode(ThemeMode mode) {
     _themeMode = mode;
     notifyListeners();
+    _persist();
   }
 
   Future<void> setLocale(Locale locale) async {
