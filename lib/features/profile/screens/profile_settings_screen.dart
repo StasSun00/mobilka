@@ -108,6 +108,21 @@ class ProfileSettingsScreen extends StatelessWidget {
                 subtitleColor: secondaryColor,
                 onTap: () => _showYearDialog(context, provider, l10n),
               ),
+              _Divider(),
+              _SettingsTile(
+                icon: Icons.email_outlined,
+                iconBg: const Color.fromARGB(255, 99, 97, 210),
+                title: l10n.email,
+                subtitle: profile.email,
+                textColor: textColor,
+                subtitleColor: secondaryColor,
+                onTap: () => _showEditDialog(
+                  context,
+                  title: l10n.email,
+                  current: profile.email,
+                  onSave: (v) => provider.updateUserProfile(email: v),
+                ),
+              ),
             ],
           ),
 

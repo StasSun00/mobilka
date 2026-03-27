@@ -6,6 +6,7 @@ class  UserProfile {
   String faculty;
   int yearOfStudy;
   double monthlyBudget;
+  String email;
 
   UserProfile({
     required this.firstName,
@@ -15,6 +16,7 @@ class  UserProfile {
     required this.faculty,
     required this.yearOfStudy,
     required this.monthlyBudget,
+    required this.email,
   });
 
   String get name => '$firstName $lastName';
@@ -28,6 +30,7 @@ class  UserProfile {
     String? faculty,
     int? yearOfStudy,
     double? monthlyBudget,
+    String? email,
   }) {
     return UserProfile(
       firstName: firstName ?? this.firstName,
@@ -37,6 +40,7 @@ class  UserProfile {
       faculty: faculty ?? this.faculty,
       yearOfStudy: yearOfStudy ?? this.yearOfStudy,
       monthlyBudget: monthlyBudget ?? this.monthlyBudget,
+      email: email ?? this.email,
     );
   }
 
@@ -49,6 +53,7 @@ class  UserProfile {
     'faculty': faculty,
     'yearOfStudy': yearOfStudy,
     'monthlyBudget': monthlyBudget,
+    'email': email,
   };
 
   // Для загрузки из JSON
@@ -60,6 +65,7 @@ class  UserProfile {
     faculty: json['faculty'] ?? '',
     yearOfStudy: json['yearOfStudy'] ?? 1,
     monthlyBudget: json['monthlyBudget'] ?? 0,
+    email: json['email'] ?? '',
   );
 
   // Дефолтный профиль, если файл пустой
@@ -71,5 +77,6 @@ class  UserProfile {
     faculty: 'Информационные системы и технологии',
     yearOfStudy: 2,
     monthlyBudget: 30000,
+    email: 'rogoza.vladik@yandex.ru',
   );
 }

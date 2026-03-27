@@ -367,7 +367,7 @@ class FinanceProvider extends ChangeNotifier {
     ];
   }
 
-  void updateUserProfile({String? firstName, String? lastName, String? university, String? faculty, int? year}) {
+  void updateUserProfile({String? firstName, String? lastName, String? university, String? faculty, int? year, String? email}) {
     final newFirstName = firstName ?? _userProfile.firstName;
     final newLastName = lastName ?? _userProfile.lastName;
     _userProfile = UserProfile(
@@ -380,6 +380,7 @@ class FinanceProvider extends ChangeNotifier {
       faculty: faculty ?? _userProfile.faculty,
       yearOfStudy: year ?? _userProfile.yearOfStudy,
       monthlyBudget: _userProfile.monthlyBudget,
+      email: email ?? _userProfile.email,
     );
     notifyListeners();
     _persist();

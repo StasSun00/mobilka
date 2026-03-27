@@ -328,6 +328,7 @@ class AppLocalizations {
   String get specialty => _isRu ? 'Специальность' : 'Major';
   String get studyYear => _isRu ? 'Курс обучения' : 'Year of Study';
   String studyYearLabel(int year) => _isRu ? '$year курс' : 'Year $year';
+  String get email => _isRu ? 'Почта' : 'Email';
   String get darkTheme => _isRu ? 'Тёмная тема' : 'Dark Theme';
   String get lightTheme => _isRu ? 'Светлая тема' : 'Light Theme';
   String get darkThemeEnabled => _isRu ? 'Тёмная тема включена' : 'Dark theme enabled';
