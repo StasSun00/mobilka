@@ -228,9 +228,22 @@ class ProfileSettingsScreen extends StatelessWidget {
                 )
               : const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: isSending ? null : () {
-              provider.sendPromoEmail(profile.email, '${profile.firstName} ${profile.lastName}', profile.monthlyBudget);
-              
-                const SnackBar(content: Text('Рекламное письмо отправлено на вашу почту!'));
+              if (provider.marketingEmail){
+                provider.sendPromoEmail(profile.email, '${profile.firstName} ${profile.lastName}', profile.monthlyBudget, profile.university, profile.avatarInitials);
+
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('Рекламное письмо отправлено на вашу почту!'),
+                  backgroundColor: Colors.green,
+                  ),
+                  );
+              }else{
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                  content: Text('Сначала включите «Маркетинговые рассылки» в настройках выше'),
+                  backgroundColor: Colors.orange,
+                  ),
+                );
+              }
             },
           ),
 

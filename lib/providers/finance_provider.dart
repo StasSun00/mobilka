@@ -258,22 +258,25 @@ class FinanceProvider extends ChangeNotifier {
     }
 
     // Превышение лимитов по категориям
-    final overBudgetCats = _budgetCategories.where((c) => c.isOverBudget).toList();
-    for (final cat in overBudgetCats) {
-      tips.add(FinancialTip(
-        icon: '🔴',
-        title: _isRu ? 'Превышен лимит: ${cat.title}' : 'Limit exceeded: ${cat.title}',
-        detail: _isRu
-            ? 'Вы превысили лимит категории "${cat.title}" на ${convert(cat.spent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
-              '(потрачено ${convert(cat.spent).toStringAsFixed(0)} $currencySymbol из ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
-              'Рекомендуем пересмотреть лимит или сократить траты в этой категории.'
-            : 'You exceeded the "${cat.title}" category limit by ${convert(cat.spent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
-              '(spent ${convert(cat.spent).toStringAsFixed(0)} $currencySymbol of ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
-              'Consider revising the limit or reducing spending in this category.',
-        category: TipCategory.warning,
-        actionLabel: _isRu ? 'Изменить лимит' : 'Edit limit',
-        actionRoute: 'profile',
-      ));
+    for (final cat in _budgetCategories) {
+      final double actualSpent = getSpentForCategory(cat.category);
+
+      if (actualSpent > cat.monthlyLimit && cat.monthlyLimit > 0) {
+        tips.add(FinancialTip(
+          icon: '🔴',
+          title: _isRu ? 'Превышен лимит: ${cat.title}' : 'Limit exceeded: ${cat.title}',
+          detail: _isRu
+              ? 'Вы превысили лимит категории "${cat.title}" на ${convert(actualSpent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
+                '(потрачено ${convert(actualSpent).toStringAsFixed(0)} $currencySymbol из ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
+                'Рекомендуем пересмотреть лимит или сократить траты в этой категории.'
+              : 'You exceeded the "${cat.title}" category limit by ${convert(actualSpent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
+                '(spent ${convert(actualSpent).toStringAsFixed(0)} $currencySymbol of ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
+                'Consider revising the limit or reducing spending in this category.',
+          category: TipCategory.warning,
+          actionLabel: _isRu ? 'Изменить лимит' : 'Edit limit',
+          actionRoute: 'profile',
+        ));
+      }
     }
 
     // Советы по целям
@@ -353,7 +356,11 @@ class FinanceProvider extends ChangeNotifier {
 
   List<Map<String, dynamic>> get achievements {
     final txCount = _transactions.length;
-    final hasOverBudget = _budgetCategories.any((c) => c.isOverBudget);
+    final hasOverBudget = _budgetCategories.any((c) {
+      final actualSpent = getSpentForCategory(c.category);
+      return c.monthlyLimit > 0 && actualSpent > c.monthlyLimit;
+    });
+    
     final completedGoals = _goals.where((g) => g.isCompleted).length;
     final score = financialScore;
 
@@ -625,6 +632,14 @@ double convertToBase(double amount){
     notifyListeners();
   }
 
+  double getSpentForCategory(TransactionCategory category){
+    return _transactions
+    .where((t) => 
+      t.type == TransactionType.expense && 
+      t.category == category)
+      .fold(0.0, (sum, t) => sum + t.amount);
+  }
+
   void setThemeMode(ThemeMode mode) {
     _themeMode = mode;
     notifyListeners();
@@ -638,7 +653,7 @@ double convertToBase(double amount){
     notifyListeners();
   }
 
-  Future<void> sendPromoEmail(String email, String name, double monthlyBudget) async {
+  Future<void> sendPromoEmail(String email, String name, double monthlyBudget, String university, String avatarInitials) async {
   
   if (email.isEmpty) return;
 
@@ -660,6 +675,9 @@ double convertToBase(double amount){
           'email': email,
           'promo_code': 'STUDENT2026',
           'message': monthlyBudget.toString(),
+          'DataTime': DateTime.now().toString(),
+          'university': university,
+          'AI': avatarInitials,
         },
       }),
     );
