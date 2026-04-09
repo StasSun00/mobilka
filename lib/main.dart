@@ -8,10 +8,19 @@ import 'navigation/main_navigation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 import 'data/service/notification_service.dart';
+import 'package:flutter/services.dart';
 
 void main() async {
+  // 1. Инициализация привязок Flutter
   WidgetsFlutterBinding.ensureInitialized();
 
+  // 2. ФИКСАЦИЯ ОРИЕНТАЦИИ (Только вертикально)
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+
+  // 3. Остальная инициализация сервисов
   await NotificationService.init();
 
   final financeProvider = FinanceProvider();
@@ -30,6 +39,7 @@ void main() async {
   );
 }
 
+// Класс MyApp остается без изменений...
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -38,7 +48,7 @@ class MyApp extends StatelessWidget {
     final provider = context.watch<FinanceProvider>();
 
     return MaterialApp(
-      title: 'ДоЖитьДо',
+      title: 'ДоЖитьДо', // Отличное название для студенческого бюджета!
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [
         AppLocalizations.delegate,
