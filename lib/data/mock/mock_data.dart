@@ -12,6 +12,7 @@ class MockData {
         faculty: 'Информационные системы и технологии',
         yearOfStudy: 2,
         monthlyBudget: 30000,
+        email: 'rogoza.vladik@yandex.ru',
       );
 
   static List<Transaction> get transactions => [

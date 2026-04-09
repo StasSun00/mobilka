@@ -15,10 +15,16 @@ class BudgetCategory {
     this.customEmoji,
   });
 
+  double getProgressWithActual(double actualSpent){
+    return monthlyLimit > 0 ? (actualSpent / monthlyLimit).clamp(0.0, 1.0) : 0.0;
+  }
+
+  bool checkOverBudget(double actualSpent){
+    return actualSpent > monthlyLimit;
+  }
+
   String get title => customTitle ?? category.title;
   String get emoji => customEmoji ?? category.emoji;
 
   double get remaining => monthlyLimit - spent;
-  double get progressPercent => monthlyLimit > 0 ? (spent / monthlyLimit).clamp(0.0, 1.0) : 0.0;
-  bool get isOverBudget => spent > monthlyLimit;
 }

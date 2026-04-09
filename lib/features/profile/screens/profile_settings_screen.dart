@@ -18,6 +18,7 @@ class ProfileSettingsScreen extends StatelessWidget {
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final secondaryColor = isDark ? Colors.white54 : AppColors.textSecondary;
     final headerColor = isDark ? Colors.white54 : const Color(0xFF6C6C70);
+    final isSending = provider.isEmailSending;
 
     final profile = provider.userProfile;
 
@@ -108,6 +109,21 @@ class ProfileSettingsScreen extends StatelessWidget {
                 subtitleColor: secondaryColor,
                 onTap: () => _showYearDialog(context, provider, l10n),
               ),
+              _Divider(),
+              _SettingsTile(
+                icon: Icons.email_outlined,
+                iconBg: const Color.fromARGB(255, 99, 97, 210),
+                title: l10n.email,
+                subtitle: profile.email,
+                textColor: textColor,
+                subtitleColor: secondaryColor,
+                onTap: () => _showEditDialog(
+                  context,
+                  title: l10n.email,
+                  current: profile.email,
+                  onSave: (v) => provider.updateUserProfile(email: v),
+                ),
+              ),
             ],
           ),
 
@@ -158,6 +174,77 @@ class ProfileSettingsScreen extends StatelessWidget {
                 onTap: () => _showLanguagePicker(context, provider, l10n),
               ),
             ],
+          ),
+
+          // ─── УВЕДОМЛЕНИЯ ──────────────────────────────────────
+          _SectionHeader(title: l10n.sectionNotifications, color: headerColor),
+          _SettingsCard(
+            color: cardColor,
+            children: [
+              _NotificationSwitchTile(
+                icon: Icons.alarm_rounded,
+                iconBg: const Color(0xFF5856D6),
+                title: l10n.recordReminder,
+                subtitle: l10n.recordReminderSubTitle,
+                value: provider.dailyReminder, 
+                textColor: textColor,
+                secondaryColor: secondaryColor,
+                onChanged: (v) => provider.toggleDailyReminder(v),
+              ),
+              _Divider(),
+              _NotificationSwitchTile(
+                icon: Icons.warning_amber_rounded,
+                iconBg: const Color(0xFFFF9500),
+                title: l10n.budgetLimits,
+                subtitle: l10n.budgetLimitsSubTitle,
+                value: provider.limitNotifications,
+                textColor: textColor,
+                secondaryColor: secondaryColor,
+                onChanged: (v) => provider.toggleLimitNotifications(v),
+              ),
+              _Divider(),
+              _NotificationSwitchTile(
+                icon: Icons.alternate_email_rounded,
+                iconBg: const Color(0xFF34C759),
+                title: l10n.promoEmailing,
+                subtitle: profile.email,
+                value: provider.marketingEmail,
+                textColor: textColor,
+                secondaryColor: secondaryColor,
+                onChanged: (v) => provider.toggleMarketingEmail(v),
+              ),
+            ],
+          ),
+
+          // Внутри ListView в настройках:
+          ListTile(
+            title: const Text('Получать спецпредложения'),
+            subtitle: const Text('Отправить тестовое рекламное письмо на почту'),
+            leading: const Icon(Icons.mail_outline, color: AppColors.primaryYellow),
+            trailing: isSending 
+              ? const SizedBox(
+                  width: 20, height: 20, 
+                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryYellow)
+                )
+              : const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: isSending ? null : () {
+              if (provider.marketingEmail){
+                provider.sendPromoEmail(profile.email, '${profile.firstName} ${profile.lastName}', profile.monthlyBudget, profile.university, profile.avatarInitials);
+
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('Рекламное письмо отправлено на вашу почту!'),
+                  backgroundColor: Colors.green,
+                  ),
+                  );
+              }else{
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                  content: Text('Сначала включите «Маркетинговые рассылки» в настройках выше'),
+                  backgroundColor: Colors.orange,
+                  ),
+                );
+              }
+            },
           ),
 
           // ─── О ПРИЛОЖЕНИИ ─────────────────────────────────────
@@ -519,6 +606,8 @@ class _SettingsTile extends StatelessWidget {
     this.onTap,
   });
 
+  
+
   @override
   Widget build(BuildContext context) => InkWell(
         onTap: onTap,
@@ -544,4 +633,56 @@ class _SettingsTile extends StatelessWidget {
           ),
         ),
       );
+
+      
+}
+
+class _NotificationSwitchTile extends StatelessWidget {
+  final IconData icon;
+  final Color iconBg;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final Color textColor;
+  final Color secondaryColor;
+  final ValueChanged<bool> onChanged;
+
+  const _NotificationSwitchTile({
+    required this.icon,
+    required this.iconBg,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.textColor,
+    required this.secondaryColor,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          _IconBox(icon: icon, bg: iconBg),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
+                Text(subtitle, style: AppTextStyles.bodySmall.copyWith(color: secondaryColor)),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            activeColor: AppColors.textOnYellow,
+            activeTrackColor: AppColors.primaryYellow,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
+    );
+  }
 }

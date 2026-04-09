@@ -142,12 +142,14 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
             ),
             itemBuilder: (ctx, index) {
               final cat = visible[index];
-              final spent = provider.convert(cat.spent.toDouble());
+
+              final double actualSpentRaw = provider.getSpentForCategory(cat.category);
+              final spent = provider.convert(actualSpentRaw);
               final limit = provider.convert(cat.monthlyLimit.toDouble());
               final progress = cat.monthlyLimit > 0
-                  ? (cat.spent / cat.monthlyLimit).clamp(0.0, 1.0)
+                  ? (actualSpentRaw / cat.monthlyLimit).clamp(0.0, 1.0)
                   : 0.0;
-              final overBudget = cat.isOverBudget;
+              final overBudget = actualSpentRaw > cat.monthlyLimit;
               final barColor = overBudget ? AppColors.expense : AppColors.primaryYellow;
               final displayTitle = cat.customTitle ?? l10n.categoryTitle(cat.category);
 

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models/transaction.dart';
@@ -8,6 +9,7 @@ import '../data/models/budget_category.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/financial_tip.dart';
 import '../data/mock/mock_data.dart';
+import '../data/service/notification_service.dart';
 
 class FinanceProvider extends ChangeNotifier {
   late List<Transaction> _transactions;
@@ -19,13 +21,15 @@ class FinanceProvider extends ChangeNotifier {
   Locale _locale = const Locale('ru');
   bool _initialized = false;
   int _historyPeriod = 6;
-  bool _isReminderEnabled = false;
-  bool _isReminderLimitEnabled = false;
-  bool _isReminderSubscription = false;
 
   bool get initialized => _initialized;
   Locale get locale => _locale;
   bool get _isRu => _locale.languageCode == 'ru';
+
+  bool _dailyReminder = true;
+  bool _limitNotifications = true;
+  bool _marketingEmail = false;
+  bool _isEmailSending = false;
 
   FinanceProvider() {
     _transactions = List.from(MockData.transactions);
@@ -39,7 +43,24 @@ class FinanceProvider extends ChangeNotifier {
     
     _selectedCurrency = prefs.getString('selected_currency') ?? 'RUB';
     _locale = Locale(prefs.getString('locale') ?? 'ru');
+    
+    _dailyReminder = prefs.getBool('daily_reminder') ?? true;
+    _limitNotifications = prefs.getBool('limit_notifications') ?? true;
+    _marketingEmail = prefs.getBool('marketing_email') ?? false;
 
+
+    final savedTheme = prefs.getString('theme_mode');
+    if (savedTheme != null) {
+      _themeMode = ThemeMode.values.firstWhere(
+        (e) => e.name == savedTheme,
+        orElse: () => ThemeMode.light,
+      );
+    }
+
+    final profileJson = prefs.getString('user_profile');
+    if (profileJson != null){
+      _userProfile = UserProfile.fromJson(jsonDecode(profileJson));
+    }
 
     final txJson = prefs.getString('transactions');
     if (txJson != null) {
@@ -61,6 +82,23 @@ class FinanceProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('transactions', jsonEncode(_transactions.map((t) => t.toJson()).toList()));
     await prefs.setString('goals', jsonEncode(_goals.map((g) => g.toJson()).toList()));
+    await prefs.setString('user_profile', jsonEncode(_userProfile.toJson()));
+    await prefs.setString('theme_mode', _themeMode.name);
+  }
+
+  Future<void> _persistNotificationSettingsDaily(bool value) async{
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('daily_reminder', value);
+  }
+
+  Future<void> _persistNotificationSettingsLimit(bool value) async{
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('limit_notifications', value);
+  }
+
+  Future<void> _persistNotificationSettingsMarket(bool value) async{
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('marketing_email', value);
   }
 
   // --- Геттеры ---
@@ -69,9 +107,6 @@ class FinanceProvider extends ChangeNotifier {
   List<BudgetCategory> get budgetCategories => List.unmodifiable(_budgetCategories);
   UserProfile get userProfile => _userProfile;
   ThemeMode get themeMode => _themeMode;
-  bool get isReminderEnabled => _isReminderEnabled;
-  bool get isReminderLimitEnabled => _isReminderLimitEnabled;
-  bool get isReminderSubscription => _isReminderSubscription;
   String get selectedCurrency => _selectedCurrency;
   String get currencySymbol {
   switch (_selectedCurrency) {
@@ -84,6 +119,11 @@ class FinanceProvider extends ChangeNotifier {
     default: return '₽';
   }
 }
+
+  bool get dailyReminder => _dailyReminder;
+  bool get limitNotifications => _limitNotifications;
+  bool get marketingEmail => _marketingEmail;
+  bool get isEmailSending => _isEmailSending;
 
   double get monthlyBudget => _userProfile.monthlyBudget;
 
@@ -218,22 +258,25 @@ class FinanceProvider extends ChangeNotifier {
     }
 
     // Превышение лимитов по категориям
-    final overBudgetCats = _budgetCategories.where((c) => c.isOverBudget).toList();
-    for (final cat in overBudgetCats) {
-      tips.add(FinancialTip(
-        icon: '🔴',
-        title: _isRu ? 'Превышен лимит: ${cat.title}' : 'Limit exceeded: ${cat.title}',
-        detail: _isRu
-            ? 'Вы превысили лимит категории "${cat.title}" на ${convert(cat.spent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
-              '(потрачено ${convert(cat.spent).toStringAsFixed(0)} $currencySymbol из ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
-              'Рекомендуем пересмотреть лимит или сократить траты в этой категории.'
-            : 'You exceeded the "${cat.title}" category limit by ${convert(cat.spent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
-              '(spent ${convert(cat.spent).toStringAsFixed(0)} $currencySymbol of ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
-              'Consider revising the limit or reducing spending in this category.',
-        category: TipCategory.warning,
-        actionLabel: _isRu ? 'Изменить лимит' : 'Edit limit',
-        actionRoute: 'profile',
-      ));
+    for (final cat in _budgetCategories) {
+      final double actualSpent = getSpentForCategory(cat.category);
+
+      if (actualSpent > cat.monthlyLimit && cat.monthlyLimit > 0) {
+        tips.add(FinancialTip(
+          icon: '🔴',
+          title: _isRu ? 'Превышен лимит: ${cat.title}' : 'Limit exceeded: ${cat.title}',
+          detail: _isRu
+              ? 'Вы превысили лимит категории "${cat.title}" на ${convert(actualSpent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
+                '(потрачено ${convert(actualSpent).toStringAsFixed(0)} $currencySymbol из ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
+                'Рекомендуем пересмотреть лимит или сократить траты в этой категории.'
+              : 'You exceeded the "${cat.title}" category limit by ${convert(actualSpent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
+                '(spent ${convert(actualSpent).toStringAsFixed(0)} $currencySymbol of ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
+                'Consider revising the limit or reducing spending in this category.',
+          category: TipCategory.warning,
+          actionLabel: _isRu ? 'Изменить лимит' : 'Edit limit',
+          actionRoute: 'profile',
+        ));
+      }
     }
 
     // Советы по целям
@@ -313,7 +356,11 @@ class FinanceProvider extends ChangeNotifier {
 
   List<Map<String, dynamic>> get achievements {
     final txCount = _transactions.length;
-    final hasOverBudget = _budgetCategories.any((c) => c.isOverBudget);
+    final hasOverBudget = _budgetCategories.any((c) {
+      final actualSpent = getSpentForCategory(c.category);
+      return c.monthlyLimit > 0 && actualSpent > c.monthlyLimit;
+    });
+    
     final completedGoals = _goals.where((g) => g.isCompleted).length;
     final score = financialScore;
 
@@ -353,7 +400,7 @@ class FinanceProvider extends ChangeNotifier {
     ];
   }
 
-  void updateUserProfile({String? firstName, String? lastName, String? university, String? faculty, int? year}) {
+  void updateUserProfile({String? firstName, String? lastName, String? university, String? faculty, int? year, String? email}) {
     final newFirstName = firstName ?? _userProfile.firstName;
     final newLastName = lastName ?? _userProfile.lastName;
     _userProfile = UserProfile(
@@ -366,8 +413,10 @@ class FinanceProvider extends ChangeNotifier {
       faculty: faculty ?? _userProfile.faculty,
       yearOfStudy: year ?? _userProfile.yearOfStudy,
       monthlyBudget: _userProfile.monthlyBudget,
+      email: email ?? _userProfile.email,
     );
     notifyListeners();
+    _persist();
   }
 
   // --- Мутации ---
@@ -379,12 +428,78 @@ class FinanceProvider extends ChangeNotifier {
       if (catIndex != -1) {
         _budgetCategories[catIndex].spent += transaction.amount;
       }
+
+      _checkBudgetNotifications(transaction);
     }
     notifyListeners();
     _persist();
   }
 
-  /// Возвращает null при успехе, или строку с ошибкой
+  void _checkBudgetNotifications(Transaction lastTx) {
+    if (!limitNotifications) return; // Если в настройках выключено — выходим
+
+    // 1. Проверка общего месячного бюджета (через твой геттер)
+    final double usedPercent = budgetUsedPercent;
+    
+    if (usedPercent >= 1.0) {
+      NotificationService.showInstantNotification(
+        id: 2,
+        title: _isRu ? 'Лимит превышен! 🚨' : 'Limit exceeded! 🚨',
+        body: _isRu 
+            ? 'Вы израсходовали 100% месячного бюджета.' 
+            : 'You have spent 100% of your monthly budget.',
+      );
+    } else if (usedPercent >= 0.8) {
+      // Чтобы уведомление не спамило при каждой покупке после 80%, 
+      // можно добавить логику проверки, но для демо-версии и так отлично.
+      NotificationService.showInstantNotification(
+        id: 3,
+        title: _isRu ? 'Бюджет на исходе ⚠️' : 'Budget is running out ⚠️',
+        body: _isRu 
+            ? 'Потрачено уже 80% вашего лимита. Будьте осторожны!' 
+            : '80% of your budget is spent. Be careful!',
+      );
+    }
+
+    // 2. Дополнительно: проверка лимита конкретной категории
+    final category = _budgetCategories.firstWhere(
+      (c) => c.category == lastTx.category,
+      orElse: () => _budgetCategories[0],
+    );
+
+    if (category.spent > category.monthlyLimit && category.monthlyLimit > 0) {
+      NotificationService.showInstantNotification(
+        id: category.hashCode, // Уникальный ID для каждой категории
+        title: _isRu ? 'Лимит категории превышен' : 'Category limit exceeded',
+        body: _isRu 
+            ? 'В категории "${category.title}" превышен лимит!' 
+            : 'Limit for "${category.title}" has been exceeded!',
+      );
+    }
+  }
+
+  void deleteTransaction(String transactionId) {
+    final index = _transactions.indexWhere((t) => t.id == transactionId);
+  
+    if (index != -1) {
+      final transaction = _transactions[index];
+
+      if (transaction.isExpense) {
+        final catIndex = _budgetCategories
+            .indexWhere((c) => c.category == transaction.category);
+        if (catIndex != -1) {
+          _budgetCategories[catIndex].spent -= transaction.amount;
+        }
+      }
+
+      _transactions.removeAt(index);
+
+      notifyListeners();
+
+      _persist();
+    }
+}
+
   String? contributeToGoal(String goalId, double amount) {
     if (amount > totalBalance) {
       return _isRu ? 'Недостаточно средств на балансе' : 'Insufficient balance';
@@ -435,19 +550,27 @@ double convertToBase(double amount){
   }
 }
 
-  void toggleReminder(bool value){
-    _isReminderEnabled = value;
-    notifyListeners();
+  void toggleDailyReminder(bool value) {
+    _dailyReminder = value;
+    NotificationService.scheduleDailyNotification(value);
+
+    notifyListeners(); 
+    _persistNotificationSettingsDaily(value); 
+
   }
 
-  void toggleReminderLimit(bool value){
-    _isReminderLimitEnabled = value;
+  void toggleLimitNotifications(bool value) {
+    _limitNotifications = value;
+
     notifyListeners();
+    _persistNotificationSettingsLimit(value); 
   }
 
-  void toggleReminderSubscription(bool value){
-    _isReminderSubscription = value;
+  void toggleMarketingEmail(bool value) {
+    _marketingEmail = value;
+
     notifyListeners();
+    _persistNotificationSettingsMarket(value);
   }
   
   void addGoal(Goal goal) {
@@ -465,6 +588,7 @@ double convertToBase(double amount){
   void updateMonthlyBudget(double amount) {
     _userProfile.monthlyBudget = amount;
     notifyListeners();
+    _persist();
   }
 
   String generateId() =>
@@ -508,9 +632,18 @@ double convertToBase(double amount){
     notifyListeners();
   }
 
+  double getSpentForCategory(TransactionCategory category){
+    return _transactions
+    .where((t) => 
+      t.type == TransactionType.expense && 
+      t.category == category)
+      .fold(0.0, (sum, t) => sum + t.amount);
+  }
+
   void setThemeMode(ThemeMode mode) {
     _themeMode = mode;
     notifyListeners();
+    _persist();
   }
 
   Future<void> setLocale(Locale locale) async {
@@ -519,4 +652,47 @@ double convertToBase(double amount){
     await prefs.setString('locale', locale.languageCode);
     notifyListeners();
   }
+
+  Future<void> sendPromoEmail(String email, String name, double monthlyBudget, String university, String avatarInitials) async {
+  
+  if (email.isEmpty) return;
+
+  final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
+
+  _isEmailSending = true;
+  notifyListeners();
+
+  try {
+    final response = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'service_id': 'service_9cwn6l9',
+        'template_id': 'template_f57lcok',
+        'user_id': 'kOYr-Z7dj9JnOxvEu',
+        'template_params': {
+          'name': name,
+          'email': email,
+          'promo_code': 'STUDENT2026',
+          'message': monthlyBudget.toString(),
+          'DataTime': DateTime.now().toString(),
+          'university': university,
+          'AI': avatarInitials,
+        },
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      print('Письмо успешно отправлено!');
+    } else {
+      print('Ошибка: ${response.body}');
+    }
+  } catch (e) {
+    print('Ошибка сети: $e');
+  } finally {
+    _isEmailSending = false;
+    notifyListeners();
+  }
+}
+
 }

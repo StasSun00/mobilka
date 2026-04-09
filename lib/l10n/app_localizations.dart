@@ -321,6 +321,7 @@ class AppLocalizations {
   String get sectionAppearance => _isRu ? 'ВНЕШНИЙ ВИД' : 'APPEARANCE';
   String get sectionFinance => _isRu ? 'ФИНАНСЫ' : 'FINANCE';
   String get sectionLanguage => _isRu ? 'ЯЗЫК' : 'LANGUAGE';
+  String get sectionNotifications => _isRu ? 'УВЕДОМЛЕНИЯ' : 'NOTIFICATIONS';
   String get sectionAbout => _isRu ? 'О ПРИЛОЖЕНИИ' : 'ABOUT';
   String get firstName => _isRu ? 'Имя' : 'First Name';
   String get lastName => _isRu ? 'Фамилия' : 'Last Name';
@@ -328,6 +329,7 @@ class AppLocalizations {
   String get specialty => _isRu ? 'Специальность' : 'Major';
   String get studyYear => _isRu ? 'Курс обучения' : 'Year of Study';
   String studyYearLabel(int year) => _isRu ? '$year курс' : 'Year $year';
+  String get email => _isRu ? 'Почта' : 'Email';
   String get darkTheme => _isRu ? 'Тёмная тема' : 'Dark Theme';
   String get lightTheme => _isRu ? 'Светлая тема' : 'Light Theme';
   String get darkThemeEnabled => _isRu ? 'Тёмная тема включена' : 'Dark theme enabled';
@@ -339,6 +341,11 @@ class AppLocalizations {
   String get selectLanguage => _isRu ? 'Язык / Language' : 'Language';
   String get languageRussian => 'Русский';
   String get languageEnglish => 'English';
+  String get recordReminder => _isRu ? 'Напоминание о необходимости обновления транзакций' : 'Reminder to update transactions';
+  String get recordReminderSubTitle => _isRu ? 'Ежедневно в 21:00' : 'Daily at 9:00PM';
+  String get budgetLimits => _isRu ? 'Лимиты бюджета' : 'Budget limits';
+  String get budgetLimitsSubTitle => _isRu ? 'При приближении к концу лимита' : 'When approaching the limit';
+  String get promoEmailing => _isRu ? 'Рекламные рассылки' : 'Promotional emailing';
 
   String currencyName(String code) {
     if (_isRu) {

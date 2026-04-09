@@ -121,6 +121,62 @@ class TransactionDetailSheet extends StatelessWidget {
             label: l10n.detailDateTime,
             value: dateStr,
           ),
+
+          const SizedBox(height: 16),
+
+          InkWell( // InkWell добавит эффект нажатия
+            onTap: () {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: Text(provider.locale.languageCode == 'ru' ? 'Удалить?' : 'Delete?'),
+                  content: Text(provider.locale.languageCode == 'ru' 
+                      ? 'Вы уверены, что хотите удалить эту операцию?' 
+                      : 'Are you sure you want to delete this transaction?'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(provider.locale.languageCode == 'ru' ? 'Отмена' : 'Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        // ИСПРАВЛЕНО: убрали widget., так как это StatelessWidget
+                        provider.deleteTransaction(transaction.id);
+                        
+                        // Закрываем диалог
+                        Navigator.pop(context);
+                        // Закрываем шторку (DetailSheet)
+                        Navigator.pop(context); 
+                        
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(provider.locale.languageCode == 'ru' ? 'Удалено' : 'Deleted')),
+                        );
+                      },
+                      child: const Text('Удалить', style: TextStyle(color: Colors.red)),
+                    ),
+                  ],
+                ),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min, // Чтобы кнопка не растягивалась на весь экран
+                children: [
+                  const Icon(Icons.delete_forever, color: Colors.red),
+                  const SizedBox(width: 8), // Отступ между иконкой и текстом
+                  Text(
+                    provider.locale.languageCode == 'ru' ? 'Удалить' : 'Delete',
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 8),
         ],
       ),
