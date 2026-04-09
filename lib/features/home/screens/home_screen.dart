@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../providers/finance_provider.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../data/models/transaction.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/forecast_card.dart';
@@ -25,12 +26,12 @@ class HomeScreen extends StatelessWidget {
     this.onGoToProfile,
   });
 
-  String _greeting() {
+  String _greeting(AppLocalizations l10n) {
     final hour = DateTime.now().hour;
-    if (hour < 6) return 'Доброй ночи';
-    if (hour < 12) return 'Доброе утро';
-    if (hour < 18) return 'Добрый день';
-    return 'Добрый вечер';
+    if (hour < 6) return l10n.greetingNight;
+    if (hour < 12) return l10n.greetingMorning;
+    if (hour < 18) return l10n.greetingDay;
+    return l10n.greetingEvening;
   }
 
   void _showAddSheet(BuildContext context, TransactionType type) {
@@ -45,9 +46,13 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
+    final l10n = AppLocalizations.of(context);
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
 
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.primaryYellow,
@@ -65,14 +70,14 @@ class HomeScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${_greeting()},',
+                        '${_greeting(l10n)},',
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
+                          color: secondaryColor,
                         ),
                       ),
                       Text(
                         provider.userProfile.name.split(' ').first,
-                        style: AppTextStyles.h2,
+                        style: AppTextStyles.h2.copyWith(color: textColor),
                       ),
                     ],
                   ),
@@ -100,6 +105,7 @@ class HomeScreen extends StatelessWidget {
                 balance: provider.totalBalance,
                 monthlyIncome: provider.monthlyIncome,
                 monthlyExpense: provider.monthlyExpense,
+                currency: provider.currencySymbol,
               ),
               const SizedBox(height: 12),
 
@@ -109,11 +115,12 @@ class HomeScreen extends StatelessWidget {
                 budgetUsedPercent: provider.budgetUsedPercent,
                 budgetRemaining: provider.budgetRemaining,
                 monthlyBudget: provider.monthlyBudget,
+                currencySymbol: provider.currencySymbol,
               ),
               const SizedBox(height: 20),
 
               // Быстрые действия
-              Text('Быстрые действия', style: AppTextStyles.h3),
+              Text(l10n.quickActions, style: AppTextStyles.h3.copyWith(color: textColor)),
               const SizedBox(height: 12),
               QuickActionsRow(
                 onAddExpense: () => _showAddSheet(context, TransactionType.expense),
@@ -127,11 +134,16 @@ class HomeScreen extends StatelessWidget {
               RecentTransactionsList(
                 transactions: provider.recentTransactions,
                 onSeeAll: onGoToTransactions ?? () {},
+                currencySymbol: provider.currencySymbol,
               ),
               
               RecommendationsList(
-                recommendations: provider.recommendations,
-                ),
+                tips: provider.recommendations,
+                onGoToGoals: onGoToGoals,
+                onGoToProfile: onGoToProfile,
+                onGoToAnalytics: onGoToAnalytics,
+                onGoToTransactions: onGoToTransactions,
+              ),
 
                 const SizedBox(height: 16),
             ],

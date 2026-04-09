@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 
 class QuickActionsRow extends StatelessWidget {
   final VoidCallback onAddExpense;
@@ -17,36 +18,43 @@ class QuickActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final analyticsBg = isDark ? const Color.fromARGB(255, 255, 255, 255).withOpacity(0.2) : AppColors.surface;
+    final analyticsIcon = isDark ? Colors.white70 : AppColors.textPrimary;
+
+    final l10n = AppLocalizations.of(context);
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _ActionButton(
           icon: Icons.remove_rounded,
-          label: 'Расход',
+          label: l10n.quickExpense,
           onTap: onAddExpense,
-          color: AppColors.expense.withOpacity(0.1),
+          color: AppColors.expense.withOpacity(isDark ? 0.3 : 0.2),
           iconColor: AppColors.expense,
         ),
         _ActionButton(
           icon: Icons.add_rounded,
-          label: 'Доход',
+          label: l10n.quickIncome,
           onTap: onAddIncome,
-          color: AppColors.income.withOpacity(0.1),
+          color: AppColors.income.withOpacity(isDark ? 0.3 : 0.2),
           iconColor: AppColors.income,
         ),
         _ActionButton(
           icon: Icons.flag_rounded,
-          label: 'Цели',
+          label: l10n.quickGoals,
           onTap: onGoToGoals,
-          color: AppColors.primaryYellow.withOpacity(0.2),
+          color: AppColors.primaryYellow.withOpacity(isDark ? 0.7 : 0.2),
           iconColor: AppColors.accentDark,
         ),
         _ActionButton(
           icon: Icons.bar_chart_rounded,
-          label: 'Аналитика',
+          label: l10n.quickAnalytics,
           onTap: onGoToAnalytics,
-          color: AppColors.surface,
-          iconColor: AppColors.textPrimary,
+          color: analyticsBg,
+          iconColor: analyticsIcon,
         ),
       ],
     );
@@ -70,6 +78,8 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -86,9 +96,9 @@ class _ActionButton extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: AppColors.textSecondary,
+              color: secondaryColor,
               fontWeight: FontWeight.w500,
             ),
           ),

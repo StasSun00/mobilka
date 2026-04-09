@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../providers/finance_provider.dart';
+import '../../../l10n/app_localizations.dart';
 
 class BalanceCard extends StatelessWidget {
   final double balance;
   final double monthlyIncome;
   final double monthlyExpense;
+  final String currency;
 
   const BalanceCard({
     super.key,
     required this.balance,
     required this.monthlyIncome,
     required this.monthlyExpense,
+    required this.currency,
   });
 
   @override
   Widget build(BuildContext context) {
-    final fmt = NumberFormat('#,##0', 'ru_RU');
+    final provider = context.read<FinanceProvider>();
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       width: double.infinity,
@@ -30,14 +35,14 @@ class BalanceCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Баланс',
+            l10n.balance,
             style: AppTextStyles.bodyMedium.copyWith(
               color: AppColors.textOnYellow.withOpacity(0.7),
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            '${fmt.format(balance)} ₽',
+            '${(provider.convert(balance)).toStringAsFixed(2)} ${currency}',
             style: AppTextStyles.balanceAmount,
           ),
           const SizedBox(height: 16),
@@ -45,15 +50,15 @@ class BalanceCard extends StatelessWidget {
             children: [
               _StatChip(
                 icon: Icons.arrow_downward_rounded,
-                label: 'Доходы',
-                amount: '${fmt.format(monthlyIncome)} ₽',
+                label: l10n.income,
+                amount: '${(provider.convert(monthlyIncome)).toStringAsFixed(2)} $currency',
                 color: const Color(0xFF1A7A1A),
               ),
               const SizedBox(width: 12),
               _StatChip(
                 icon: Icons.arrow_upward_rounded,
-                label: 'Расходы',
-                amount: '${fmt.format(monthlyExpense)} ₽',
+                label: l10n.expenses,
+                amount: '${(provider.convert(monthlyExpense)).toStringAsFixed(2)} $currency',
                 color: const Color(0xFFB22222),
               ),
             ],

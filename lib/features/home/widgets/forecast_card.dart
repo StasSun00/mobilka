@@ -1,5 +1,7 @@
+import 'package:best_mobile_app_tb/providers/finance_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../shared/widgets/tbank_card.dart';
@@ -9,6 +11,7 @@ class ForecastCard extends StatelessWidget {
   final double budgetUsedPercent;
   final double budgetRemaining;
   final double monthlyBudget;
+  final String currencySymbol;
 
   const ForecastCard({
     super.key,
@@ -16,11 +19,13 @@ class ForecastCard extends StatelessWidget {
     required this.budgetUsedPercent,
     required this.budgetRemaining,
     required this.monthlyBudget,
+    required this.currencySymbol,
   });
 
   @override
   Widget build(BuildContext context) {
-    final fmt = NumberFormat('#,##0', 'ru_RU');
+    final provider = context.read<FinanceProvider>();
+    final l10n = AppLocalizations.of(context);
     final isPositive = forecast >= 0;
     final forecastColor = isPositive ? AppColors.income : AppColors.expense;
     final progressColor = budgetUsedPercent > 0.8 ? AppColors.expense : AppColors.primaryYellow;
@@ -33,7 +38,7 @@ class ForecastCard extends StatelessWidget {
             children: [
               const Icon(Icons.insights_rounded, size: 18, color: AppColors.textSecondary),
               const SizedBox(width: 6),
-              Text('Прогноз на конец месяца', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+              Text(l10n.forecastTitle, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
             ],
           ),
           const SizedBox(height: 8),
@@ -41,7 +46,7 @@ class ForecastCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${isPositive ? '+' : '−'}${fmt.format(forecast.abs())} ₽',
+                '${isPositive ? '+' : '−'}${(provider.convert(forecast.abs())).toStringAsFixed(2)} ${currencySymbol}',
                 style: AppTextStyles.h2.copyWith(color: forecastColor),
               ),
               const Spacer(),
@@ -54,7 +59,7 @@ class ForecastCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  isPositive ? 'В норме' : 'Превышение',
+                  isPositive ? l10n.forecastOnTrack : l10n.forecastOverspend,
                   style: TextStyle(
                     fontSize: 11,
                     color: forecastColor,
@@ -66,7 +71,7 @@ class ForecastCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'При текущем темпе трат',
+            l10n.forecastAtCurrentRate,
             style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 14),
@@ -74,11 +79,11 @@ class ForecastCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Бюджет: ${fmt.format(monthlyBudget)} ₽',
+                '${l10n.forecastBudget}: ${(provider.convert(monthlyBudget)).toStringAsFixed(2)} $currencySymbol',
                 style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
               ),
               Text(
-                'Осталось: ${fmt.format(budgetRemaining)} ₽',
+                '${l10n.forecastRemaining}: ${(provider.convert(budgetRemaining)).toStringAsFixed(2)} $currencySymbol',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: budgetUsedPercent > 0.8 ? AppColors.expense : AppColors.textSecondary,
                   fontWeight: FontWeight.w600,
