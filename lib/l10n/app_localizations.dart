@@ -58,6 +58,24 @@ class AppLocalizations {
   String get seeAll => _isRu ? 'Все' : 'All';
 
   // ─── Прогноз ──────────────────────────────────────────────────────────────
+  String get checkPurchase => _isRu ? 'Проверить покупку' : 'Check a purchase';
+  String get purchasePrice => _isRu ? 'Цена покупки' : 'Purchase price';
+  String get purchaseNote => _isRu
+      ? 'Расчёт не добавляет расход в операции.'
+      : 'This preview does not record an expense.';
+  String get purchaseFits => _isRu ? 'Покупка в пределах лимита' : 'Within your limit';
+  String get purchaseOverBudget => _isRu ? 'Бюджет превышен' : 'Over budget';
+  String get purchaseOverFunds => _isRu ? 'Не хватает свободных денег' : 'Not enough available funds';
+  String get purchaseDaily => _isRu ? 'На день до конца месяца' : 'Per day until month-end';
+  String get purchaseBudget => _isRu ? 'Остаток бюджета' : 'Budget left';
+  String get purchaseFunds => _isRu ? 'Свободные деньги' : 'Available funds';
+  String get purchaseMethod => _isRu
+      ? 'Делим меньший из двух остатков на дни до конца месяца, включая сегодня. Деньги на цели исключены.'
+      : 'We divide the lower balance by the days left this month, including today. Goal savings are excluded.';
+  String get purchaseInputError => _isRu
+      ? 'Укажите цену больше нуля, до двух знаков после запятой'
+      : 'Enter a positive price with up to two decimal places';
+
   String get forecastTitle => _isRu ? 'Прогноз на конец месяца' : 'Month-end Forecast';
   String get forecastOnTrack => _isRu ? 'В норме' : 'On track';
   String get forecastOverspend => _isRu ? 'Превышение' : 'Overspend';

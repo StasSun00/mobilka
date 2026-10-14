@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../shared/widgets/tbank_card.dart';
 
+import 'purchase_preview_sheet.dart';
+
 class ForecastCard extends StatelessWidget {
   final double forecast;
   final double budgetUsedPercent;
@@ -113,6 +115,26 @@ class ForecastCard extends StatelessWidget {
                 valueColor: AlwaysStoppedAnimation<Color>(progressColor),
               ),
             ),
+          ),
+          const SizedBox(height: 14),
+          TextButton.icon(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              backgroundColor: palette.surface,
+              builder: (_) => const PurchasePreviewSheet(),
+            ),
+            style: TextButton.styleFrom(
+              backgroundColor: palette.accentSoft,
+              foregroundColor: palette.textPrimary,
+              minimumSize: const Size(0, 48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: const Icon(Icons.calculate_outlined, size: 21),
+            label: Text(l10n.checkPurchase),
           ),
         ],
       ),
