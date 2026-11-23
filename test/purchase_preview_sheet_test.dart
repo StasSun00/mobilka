@@ -34,6 +34,34 @@ void main() {
     return provider;
   }
 
+  testWidgets('цена переносится в расход и сохраняется только по кнопке', (
+    tester,
+  ) async {
+    final provider = await openPreview(tester);
+    final count = provider.transactions.length;
+    final review = find.text('Перейти к расходу');
+    final button = find.widgetWithText(ElevatedButton, 'Перейти к расходу');
+    expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), '1 200,50');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(review);
+    await tester.tap(review);
+    await tester.pumpAndSettle();
+    expect(find.text('Новая операция'), findsOneWidget);
+    expect(find.text('1200.50'), findsOneWidget);
+    expect(provider.transactions, hasLength(count));
+    final save = find.widgetWithText(ElevatedButton, 'Добавить');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(provider.transactions, hasLength(count + 1));
+    final expense = provider.transactions.first;
+    expect(expense.isExpense, isTrue);
+    expect(expense.amount, 1200.50);
+    expect(expense.title, 'Покупки');
+  });
+
   testWidgets('расчёт и закрытие не меняют операции и баланс', (tester) async {
     final provider = await openPreview(tester);
     final before = provider.transactions;

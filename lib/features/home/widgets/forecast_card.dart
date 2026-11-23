@@ -6,7 +6,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../shared/widgets/tbank_card.dart';
-
+import '../../../data/models/transaction.dart';
+import '../../transactions/widgets/add_transaction_sheet.dart';
 import 'purchase_preview_sheet.dart';
 
 class ForecastCard extends StatelessWidget {
@@ -24,6 +25,27 @@ class ForecastCard extends StatelessWidget {
     required this.monthlyBudget,
     required this.currencySymbol,
   });
+
+  Future<void> _checkPurchase(BuildContext context) async {
+    final amount = await showModalBottomSheet<double>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => const PurchasePreviewSheet(),
+    );
+    if (amount == null || !context.mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AddTransactionSheet(
+        initialAmount: amount,
+        initialExpenseCategory: TransactionCategory.shopping,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -118,13 +140,7 @@ class ForecastCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           TextButton.icon(
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              useSafeArea: true,
-              backgroundColor: palette.surface,
-              builder: (_) => const PurchasePreviewSheet(),
-            ),
+            onPressed: () => _checkPurchase(context),
             style: TextButton.styleFrom(
               backgroundColor: palette.accentSoft,
               foregroundColor: palette.textPrimary,

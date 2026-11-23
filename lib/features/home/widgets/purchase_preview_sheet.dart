@@ -204,6 +204,13 @@ class _PurchasePreviewSheetState extends State<PurchasePreviewSheet> {
               balance(strings.purchaseFunds, preview.availableAfter),
               const SizedBox(height: 8),
               Text(strings.purchaseMethod, style: small),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: price == null
+                    ? null
+                    : () => Navigator.pop(context, price / 100),
+                child: Text(strings.prepareExpense),
+              ),
             ],
           ),
         ),

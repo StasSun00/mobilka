@@ -10,10 +10,16 @@ import '../../../l10n/app_localizations.dart';
 
 class AddTransactionSheet extends StatefulWidget {
   final TransactionType initialType;
+  final TransactionCategory initialExpenseCategory;
+
+  /// In the selected currency. Conversion to rubles happens on submit.
+  final double? initialAmount;
 
   const AddTransactionSheet({
     super.key,
     this.initialType = TransactionType.expense,
+    this.initialAmount,
+    this.initialExpenseCategory = TransactionCategory.food,
   });
 
   @override
@@ -59,9 +65,13 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
   void initState() {
     super.initState();
     _type = widget.initialType;
-    _category = _type == TransactionType.expense
-        ? TransactionCategory.food
-        : TransactionCategory.scholarship;
+    final amount = widget.initialAmount;
+    if (amount != null) {
+      _amountController.text = amount.toStringAsFixed(2);
+    }
+    _category = _type == TransactionType.income
+        ? TransactionCategory.scholarship
+        : widget.initialExpenseCategory;
   }
 
   List<TransactionCategory> get _categories =>
@@ -151,7 +161,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                     selected: _type == TransactionType.expense,
                     onTap: () => setState(() {
                       _type = TransactionType.expense;
-                      _category = TransactionCategory.food;
+                      _category = widget.initialExpenseCategory;
                     }),
                   ),
                   _TypeTab(

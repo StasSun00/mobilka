@@ -59,6 +59,7 @@ class AppLocalizations {
 
   // ─── Прогноз ──────────────────────────────────────────────────────────────
   String get checkPurchase => _isRu ? 'Проверить покупку' : 'Check a purchase';
+  String get prepareExpense => _isRu ? 'Перейти к расходу' : 'Review expense';
   String get purchasePrice => _isRu ? 'Цена покупки' : 'Purchase price';
   String get purchaseNote => _isRu
       ? 'Расчёт не добавляет расход в операции.'
