@@ -18,8 +18,8 @@ class AppBottomNavBar extends StatelessWidget {
   static List<_NavItem> _buildItems(AppLocalizations l10n) => [
     _NavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: l10n.navHome),
     _NavItem(icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long_rounded, label: l10n.navTransactions),
-    _NavItem(icon: Icons.bar_chart_outlined, activeIcon: Icons.bar_chart_rounded, label: l10n.navAnalytics),
     _NavItem(icon: Icons.flag_outlined, activeIcon: Icons.flag_rounded, label: l10n.navGoals),
+    _NavItem(icon: Icons.school_outlined, activeIcon: Icons.school_rounded, label: l10n.navLearning),
     _NavItem(icon: Icons.person_outline, activeIcon: Icons.person_rounded, label: l10n.navProfile),
   ];
 

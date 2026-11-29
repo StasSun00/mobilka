@@ -19,6 +19,7 @@ class AppLocalizations {
   String get navTransactions => _isRu ? 'Транзакции' : 'Transactions';
   String get navAnalytics => _isRu ? 'Аналитика' : 'Analytics';
   String get navGoals => _isRu ? 'Цели' : 'Goals';
+  String get navLearning => _isRu ? 'Учёба' : 'Learning';
   String get navProfile => _isRu ? 'Профиль' : 'Profile';
 
   // ─── Общие ────────────────────────────────────────────────────────────────

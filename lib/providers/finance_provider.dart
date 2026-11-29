@@ -9,6 +9,8 @@ import '../data/models/budget_category.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/financial_tip.dart';
 import '../data/models/persona.dart';
+import '../data/models/lesson.dart';
+import '../data/learning/lessons_data.dart';
 import '../data/mock/mock_data.dart';
 import '../data/service/notification_service.dart';
 
@@ -42,6 +44,28 @@ class FinanceProvider extends ChangeNotifier {
   Persona get persona => _persona;
   Set<String> _deletedDemoIds = {};
 
+  // Лучший результат квиза по каждому уроку: id урока → число правильных ответов.
+  // Это прогресс обучения пользователя, при смене демо-профиля он не сбрасывается.
+  Map<String, int> _lessonScores = {};
+
+  int lessonScore(String lessonId) => _lessonScores[lessonId] ?? 0;
+
+  bool isLessonPassed(Lesson lesson) => lessonScore(lesson.id) >= lesson.passScore;
+
+  int get passedLessonsCount => LessonsData.all.where(isLessonPassed).length;
+
+  int get learningXp =>
+      _lessonScores.values.fold(0, (sum, score) => sum + score * Lesson.xpPerCorrect);
+
+  // Сохраняет результат квиза, если он лучше прежнего
+  Future<void> saveQuizResult(String lessonId, int correct) async {
+    if (correct <= lessonScore(lessonId)) return;
+    _lessonScores[lessonId] = correct;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('lesson_scores', jsonEncode(_lessonScores));
+  }
+
   FinanceProvider() {
     _applyBundle(MockData.forPersona(_persona));
   }
@@ -63,6 +87,12 @@ class FinanceProvider extends ChangeNotifier {
     _limitNotifications = prefs.getBool('limit_notifications') ?? true;
     _marketingEmail = prefs.getBool('marketing_email') ?? false;
     _sentAlerts = (prefs.getStringList('sent_alerts') ?? []).toSet();
+
+    final scoresJson = prefs.getString('lesson_scores');
+    if (scoresJson != null) {
+      _lessonScores = (jsonDecode(scoresJson) as Map<String, dynamic>)
+          .map((k, v) => MapEntry(k, (v as num).toInt()));
+    }
 
 
     final savedTheme = prefs.getString('theme_mode');

@@ -11,6 +11,7 @@ import '../widgets/quick_actions_row.dart';
 import '../widgets/recent_transactions_list.dart';
 import '../../transactions/widgets/add_transaction_sheet.dart';
 import '../widgets/recommendations_list.dart';
+import '../../assistant/widgets/assistant_entry_card.dart';
 
 class HomeScreen extends StatelessWidget {
   final VoidCallback? onGoToTransactions;
@@ -117,6 +118,10 @@ class HomeScreen extends StatelessWidget {
                 monthlyBudget: provider.monthlyBudget,
                 currencySymbol: provider.currencySymbol,
               ),
+              const SizedBox(height: 12),
+
+              // Помощник
+              const AssistantEntryCard(),
               const SizedBox(height: 20),
 
               // Быстрые действия
