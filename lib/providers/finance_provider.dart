@@ -8,6 +8,7 @@ import '../data/models/goal.dart';
 import '../data/models/budget_category.dart';
 import '../data/models/user_profile.dart';
 import '../data/models/financial_tip.dart';
+import '../data/models/persona.dart';
 import '../data/mock/mock_data.dart';
 import '../data/service/notification_service.dart';
 
@@ -32,11 +33,24 @@ class FinanceProvider extends ChangeNotifier {
   bool _isEmailSending = false;
   Set<String> _sentAlerts = {};
 
+  // Версия формата демо-данных. При изменении все сохранённые данные сбрасываются
+  // на свежие демо-данные профиля (старые моки были датированы 2025 годом).
+  static const _mockVersion = 2;
+  static const _demoPrefix = 'demo_';
+
+  Persona _persona = Persona.student;
+  Persona get persona => _persona;
+  Set<String> _deletedDemoIds = {};
+
   FinanceProvider() {
-    _transactions = List.from(MockData.transactions);
-    _goals = List.from(MockData.goals);
-    _budgetCategories = List.from(MockData.budgetCategories);
-    _userProfile = MockData.userProfile;
+    _applyBundle(MockData.forPersona(_persona));
+  }
+
+  void _applyBundle(MockBundle bundle) {
+    _userProfile = bundle.profile;
+    _transactions = List.of(bundle.transactions);
+    _goals = List.of(bundle.goals);
+    _budgetCategories = List.of(bundle.budgetCategories);
   }
 
   Future<void> init() async {
@@ -59,15 +73,43 @@ class FinanceProvider extends ChangeNotifier {
       );
     }
 
+    final savedPersona = prefs.getString('persona');
+    _persona = Persona.values.firstWhere(
+      (p) => p.name == savedPersona,
+      orElse: () => Persona.student,
+    );
+    final bundle = MockData.forPersona(_persona);
+    _applyBundle(bundle);
+
+    // Старый формат данных: начинаем с чистых демо-данных профиля
+    if (prefs.getInt('mock_version') != _mockVersion) {
+      await prefs.setInt('mock_version', _mockVersion);
+      await prefs.setString('persona', _persona.name);
+      _initialized = true;
+      notifyListeners();
+      await _persist();
+      return;
+    }
+
+    _deletedDemoIds = (prefs.getStringList('deleted_demo_ids') ?? []).toSet();
+
     final profileJson = prefs.getString('user_profile');
     if (profileJson != null){
       _userProfile = UserProfile.fromJson(jsonDecode(profileJson));
     }
 
+    // Демо-операции генерируются заново при каждом запуске, чтобы история всегда
+    // доходила до сегодняшнего дня. Из сохранённых берём только добавленные пользователем.
     final txJson = prefs.getString('transactions');
     if (txJson != null) {
       final list = jsonDecode(txJson) as List;
-      _transactions = list.map((e) => Transaction.fromJson(e as Map<String, dynamic>)).toList();
+      final userTxs = list
+          .map((e) => Transaction.fromJson(e as Map<String, dynamic>))
+          .where((t) => !t.id.startsWith(_demoPrefix));
+      _transactions = [
+        ...userTxs,
+        ...bundle.transactions.where((t) => !_deletedDemoIds.contains(t.id)),
+      ]..sort((a, b) => b.date.compareTo(a.date));
     }
 
     final goalsJson = prefs.getString('goals');
@@ -515,11 +557,33 @@ class FinanceProvider extends ChangeNotifier {
     if (index != -1) {
       _transactions.removeAt(index);
 
+      // Демо-операции пересоздаются при запуске, поэтому запоминаем удалённые
+      if (transactionId.startsWith(_demoPrefix)) {
+        _deletedDemoIds.add(transactionId);
+        SharedPreferences.getInstance()
+            .then((prefs) => prefs.setStringList('deleted_demo_ids', _deletedDemoIds.toList()));
+      }
+
       notifyListeners();
 
       _persist();
     }
-}
+  }
+
+  // Переключает демо-профиль: все данные заменяются на демо-данные выбранного профиля
+  Future<void> setPersona(Persona persona) async {
+    _persona = persona;
+    _applyBundle(MockData.forPersona(persona));
+    _sentAlerts.clear();
+    _deletedDemoIds.clear();
+    notifyListeners();
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('persona', persona.name);
+    await prefs.remove('sent_alerts');
+    await prefs.remove('deleted_demo_ids');
+    await _persist();
+  }
 
   String? contributeToGoal(String goalId, double amount) {
     if (amount > availableBalance) {

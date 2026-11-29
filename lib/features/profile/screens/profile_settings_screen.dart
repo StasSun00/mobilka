@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../providers/finance_provider.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../data/models/persona.dart';
 
 class ProfileSettingsScreen extends StatelessWidget {
   const ProfileSettingsScreen({super.key});
@@ -35,6 +36,23 @@ class ProfileSettingsScreen extends StatelessWidget {
       ),
       body: ListView(
         children: [
+          // ─── ДЕМО-ПРОФИЛЬ ─────────────────────────────────────
+          _SectionHeader(title: l10n.sectionDemo, color: headerColor),
+          _SettingsCard(
+            color: cardColor,
+            children: [
+              _SettingsTile(
+                icon: Icons.switch_account_outlined,
+                iconBg: AppColors.primaryYellow,
+                title: l10n.demoProfile,
+                subtitle: '${provider.persona.emoji} ${provider.persona.title(provider.locale.languageCode == 'ru')}',
+                textColor: textColor,
+                subtitleColor: secondaryColor,
+                onTap: () => _showPersonaDialog(context, provider, l10n),
+              ),
+            ],
+          ),
+
           // ─── ПРОФИЛЬ ──────────────────────────────────────────
           _SectionHeader(title: l10n.sectionProfile, color: headerColor),
           _SettingsCard(
@@ -335,6 +353,61 @@ class ProfileSettingsScreen extends StatelessWidget {
             child: Text(l10n.save),
           ),
         ],
+      ),
+    );
+  }
+
+  // Выбор демо-профиля: список профилей, затем подтверждение замены данных
+  void _showPersonaDialog(BuildContext context, FinanceProvider provider, AppLocalizations l10n) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final secondaryColor = isDark ? Colors.white54 : AppColors.textSecondary;
+    final isRu = provider.locale.languageCode == 'ru';
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Text(l10n.demoProfile, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textColor)),
+            const Divider(),
+            ...Persona.values.map((p) => ListTile(
+              leading: Text(p.emoji, style: const TextStyle(fontSize: 26)),
+              title: Text(p.title(isRu), style: TextStyle(color: textColor)),
+              subtitle: Text(p.description(isRu), style: TextStyle(color: secondaryColor, fontSize: 12)),
+              trailing: provider.persona == p
+                  ? const Icon(Icons.check, color: AppColors.primaryYellow)
+                  : null,
+              onTap: () async {
+                Navigator.pop(sheetContext);
+                if (provider.persona == p) return;
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: Text(l10n.switchPersonaTitle),
+                    content: Text(l10n.switchPersonaWarning),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        child: Text(l10n.cancel),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext, true),
+                        child: Text(l10n.switchAction),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed == true) await provider.setPersona(p);
+              },
+            )),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }

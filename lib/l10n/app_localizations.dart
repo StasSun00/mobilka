@@ -318,6 +318,13 @@ class AppLocalizations {
   // ─── Настройки ────────────────────────────────────────────────────────────
   String get settingsTitle => _isRu ? 'Настройки' : 'Settings';
   String get sectionProfile => _isRu ? 'ПРОФИЛЬ' : 'PROFILE';
+  String get sectionDemo => _isRu ? 'ДЕМО-ПРОФИЛЬ' : 'DEMO PROFILE';
+  String get demoProfile => _isRu ? 'Профиль для демонстрации' : 'Demo profile';
+  String get switchPersonaTitle => _isRu ? 'Сменить профиль?' : 'Switch profile?';
+  String get switchPersonaWarning => _isRu
+      ? 'Операции, цели и лимиты заменятся на вымышленные данные выбранного профиля.'
+      : 'Transactions, goals and limits will be replaced with the selected profile’s fictional data.';
+  String get switchAction => _isRu ? 'Сменить' : 'Switch';
   String get sectionAppearance => _isRu ? 'ВНЕШНИЙ ВИД' : 'APPEARANCE';
   String get sectionFinance => _isRu ? 'ФИНАНСЫ' : 'FINANCE';
   String get sectionLanguage => _isRu ? 'ЯЗЫК' : 'LANGUAGE';
