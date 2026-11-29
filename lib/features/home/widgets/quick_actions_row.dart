@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../l10n/app_localizations.dart';
 
 class QuickActionsRow extends StatelessWidget {
@@ -18,11 +18,8 @@ class QuickActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final analyticsBg = isDark ? const Color.fromARGB(255, 255, 255, 255).withOpacity(0.2) : AppColors.surface;
-    final analyticsIcon = isDark ? Colors.white70 : AppColors.textPrimary;
-
+    // Все кнопки — обычные карточки; цвет несёт только иконка
+    final palette = context.palette;
     final l10n = AppLocalizations.of(context);
 
     return Row(
@@ -32,29 +29,29 @@ class QuickActionsRow extends StatelessWidget {
           icon: Icons.remove_rounded,
           label: l10n.quickExpense,
           onTap: onAddExpense,
-          color: AppColors.expense.withOpacity(isDark ? 0.3 : 0.2),
-          iconColor: AppColors.expense,
+          color: palette.surface,
+          iconColor: palette.expense,
         ),
         _ActionButton(
           icon: Icons.add_rounded,
           label: l10n.quickIncome,
           onTap: onAddIncome,
-          color: AppColors.income.withOpacity(isDark ? 0.3 : 0.2),
-          iconColor: AppColors.income,
+          color: palette.surface,
+          iconColor: palette.income,
         ),
         _ActionButton(
           icon: Icons.flag_rounded,
           label: l10n.quickGoals,
           onTap: onGoToGoals,
-          color: AppColors.primaryYellow.withOpacity(isDark ? 0.7 : 0.2),
-          iconColor: AppColors.accentDark,
+          color: palette.surface,
+          iconColor: palette.textPrimary,
         ),
         _ActionButton(
           icon: Icons.bar_chart_rounded,
           label: l10n.quickAnalytics,
           onTap: onGoToAnalytics,
-          color: analyticsBg,
-          iconColor: analyticsIcon,
+          color: palette.surface,
+          iconColor: palette.textPrimary,
         ),
       ],
     );
@@ -78,8 +75,7 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
+    final secondaryColor = context.palette.textSecondary;
     return GestureDetector(
       onTap: onTap,
       child: Column(

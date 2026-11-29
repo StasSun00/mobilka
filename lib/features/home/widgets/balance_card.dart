@@ -42,14 +42,14 @@ class BalanceCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '${(provider.convert(balance)).toStringAsFixed(2)} ${currency}',
+            '${provider.formatAmount(balance)} ${currency}',
             style: AppTextStyles.balanceAmount,
           ),
           // Показываем свободную сумму, только если часть денег лежит в целях
           if (provider.totalGoalsSaved > 0) ...[
             const SizedBox(height: 4),
             Text(
-              '${l10n.available} ${provider.convert(provider.availableBalance).toStringAsFixed(2)} $currency',
+              '${l10n.available} ${provider.formatAmount(provider.availableBalance)} $currency',
               style: AppTextStyles.bodyMedium.copyWith(
                 color: AppColors.textOnYellow.withOpacity(0.7),
               ),
@@ -61,14 +61,14 @@ class BalanceCard extends StatelessWidget {
               _StatChip(
                 icon: Icons.arrow_downward_rounded,
                 label: l10n.income,
-                amount: '${(provider.convert(monthlyIncome)).toStringAsFixed(2)} $currency',
+                amount: '${provider.formatAmount(monthlyIncome)} $currency',
                 color: const Color(0xFF1A7A1A),
               ),
               const SizedBox(width: 12),
               _StatChip(
                 icon: Icons.arrow_upward_rounded,
                 label: l10n.expenses,
-                amount: '${(provider.convert(monthlyExpense)).toStringAsFixed(2)} $currency',
+                amount: '${provider.formatAmount(monthlyExpense)} $currency',
                 color: const Color(0xFFB22222),
               ),
             ],

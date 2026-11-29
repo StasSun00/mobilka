@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 import 'data/service/notification_service.dart';
 import 'package:flutter/services.dart';
+import 'core/theme/app_theme.dart';
 
 void main() async {
   // 1. Инициализация привязок Flutter
@@ -39,7 +40,6 @@ void main() async {
   );
 }
 
-// Класс MyApp остается без изменений...
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -48,7 +48,7 @@ class MyApp extends StatelessWidget {
     final provider = context.watch<FinanceProvider>();
 
     return MaterialApp(
-      title: 'ДоЖитьДо', // Отличное название для студенческого бюджета!
+      title: 'ДоЖитьДо',
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -63,18 +63,10 @@ class MyApp extends StatelessWidget {
       locale: provider.locale,
 
       themeMode: provider.themeMode,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: Colors.white,
-        colorSchemeSeed: const Color(0xFFFFDD2D),
-      ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF121212),
-        colorSchemeSeed: const Color(0xFFFFDD2D),
-      ),
+      // Темы строятся из палитры AppPalette (lib/core/theme)
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeAnimationDuration: const Duration(milliseconds: 300),
       home: const MainNavigation(),
     );
   }

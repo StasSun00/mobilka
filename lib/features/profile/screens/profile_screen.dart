@@ -1,4 +1,5 @@
 import 'package:best_mobile_app_tb/features/profile/screens/profile_settings_screen.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -17,8 +18,7 @@ class ProfileScreen extends StatelessWidget {
   void _showBudgetDialog(BuildContext context, double current) {
     final l10n = AppLocalizations.of(context);
     final provider = context.read<FinanceProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
 
     final convertedAmount = provider.convert(current);
 
@@ -35,7 +35,7 @@ class ProfileScreen extends StatelessWidget {
           decoration: InputDecoration(
             hintText: l10n.amountHint,
             suffixText: '${provider.currencySymbol}',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.border)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
           ),
         ),
@@ -68,8 +68,7 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
 
     final l10n = AppLocalizations.of(context);
     final provider = context.watch<FinanceProvider>();
@@ -146,7 +145,7 @@ class ProfileScreen extends StatelessWidget {
             // Статистика
             Row(
               children: [
-                Expanded(child: _StatCard(label: l10n.balanceStat, color: textColor, value: '${provider.convert(provider.totalBalance).toStringAsFixed(2)} ${provider.currencySymbol}')),
+                Expanded(child: _StatCard(label: l10n.balanceStat, color: textColor, value: '${provider.formatAmount(provider.totalBalance)} ${provider.currencySymbol}')),
                 const SizedBox(width: 8),
                 Expanded(child: _StatCard(label: l10n.goalsStat, color: textColor, value: '${provider.goals.length}')),
                 const SizedBox(width: 8),
@@ -172,7 +171,7 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       Text(l10n.monthlyBudget, style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8))),
                       const SizedBox(height: 2),
-                      Text('${provider.convert(provider.monthlyBudget).toStringAsFixed(2)} ${provider.currencySymbol}', style: AppTextStyles.h3.copyWith(color: textColor)),
+                      Text('${provider.formatAmount(provider.monthlyBudget)} ${provider.currencySymbol}', style: AppTextStyles.h3.copyWith(color: textColor)),
                     ],
                   ),
                   OutlinedButton(

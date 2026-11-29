@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -24,8 +25,7 @@ class GoalsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
 
     final provider = context.watch<FinanceProvider>();
     final l10n = AppLocalizations.of(context);
@@ -55,7 +55,7 @@ class GoalsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${(provider.convert(provider.totalGoalsSaved)).toStringAsFixed(2)} ${provider.currencySymbol}',
+                    '${provider.formatAmount(provider.totalGoalsSaved)} ${provider.currencySymbol}',
                     style: AppTextStyles.balanceAmount,
                   ),
                   const SizedBox(height: 8),
@@ -110,8 +110,7 @@ class _GoalCard extends StatelessWidget {
 
   void _showContribute(BuildContext context, double balance) {
     final provider = context.read<FinanceProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
 
     final l10n = AppLocalizations.of(context);
     final controller = TextEditingController();
@@ -138,13 +137,13 @@ class _GoalCard extends StatelessWidget {
                   hintText: l10n.amountHint,
                   suffixText: '${provider.currencySymbol}',
                   errorText: errorText,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.border)),
                   focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                '${l10n.available} ${provider.convert(balance).toStringAsFixed(2)} ${provider.currencySymbol}',
+                '${l10n.available} ${provider.formatAmount(balance)} ${provider.currencySymbol}',
                 style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
               ),
             ],
@@ -205,8 +204,7 @@ class _GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
 
     final provider = context.watch<FinanceProvider>();
     final l10n = AppLocalizations.of(context);
@@ -251,7 +249,7 @@ class _GoalCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: isCompleted ? AppColors.income : AppColors.textPrimary,
+                      color: isCompleted ? AppColors.income : context.palette.textPrimary,
                     ),
                   ),
                 ),
@@ -269,7 +267,7 @@ class _GoalCard extends StatelessWidget {
                 builder: (_, value, __) => LinearProgressIndicator(
                   value: value,
                   minHeight: 8,
-                  backgroundColor: AppColors.border,
+                  backgroundColor: context.palette.track,
                   valueColor: AlwaysStoppedAnimation<Color>(
                     isCompleted ? AppColors.income : AppColors.primaryYellow,
                   ),
@@ -282,11 +280,11 @@ class _GoalCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${provider.convert(goal.currentAmount).toStringAsFixed(2)} ${provider.currencySymbol}',
+                  '${provider.formatAmount(goal.currentAmount)} ${provider.currencySymbol}',
                   style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600, color: textColor),
                 ),
                 Text(
-                  'из ${provider.convert(goal.targetAmount).toStringAsFixed(2)} ${provider.currencySymbol}',
+                  'из ${provider.formatAmount(goal.targetAmount)} ${provider.currencySymbol}',
                   style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
                 ),
               ],
@@ -295,7 +293,7 @@ class _GoalCard extends StatelessWidget {
             if (!isCompleted) ...[
               const SizedBox(height: 6),
               Text(
-                '${l10n.recommendSave}${provider.convert(goal.recommendedMonthlySaving).toStringAsFixed(2)}${provider.currencySymbol}${l10n.perMonth}',
+                '${l10n.recommendSave}${provider.formatAmount(goal.recommendedMonthlySaving)}${provider.currencySymbol}${l10n.perMonth}',
                 style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.6)),
               ),
               const SizedBox(height: 12),

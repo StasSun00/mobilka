@@ -1,4 +1,5 @@
 import 'package:best_mobile_app_tb/providers/finance_provider.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../l10n/app_localizations.dart';
@@ -28,7 +29,8 @@ class ForecastCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final isPositive = forecast >= 0;
     final forecastColor = isPositive ? AppColors.income : AppColors.expense;
-    final progressColor = budgetUsedPercent > 0.8 ? AppColors.expense : AppColors.primaryYellow;
+    // Красный — только если бюджет уже исчерпан; до этого полоска жёлтая, как и статус «в норме»
+    final progressColor = budgetUsedPercent >= 1.0 ? AppColors.expense : AppColors.primaryYellow;
 
     return TBankCard(
       child: Column(
@@ -46,7 +48,7 @@ class ForecastCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${isPositive ? '+' : '−'}${(provider.convert(forecast.abs())).toStringAsFixed(2)} ${currencySymbol}',
+                '${isPositive ? '+' : '−'}${provider.formatAmount(forecast.abs())} ${currencySymbol}',
                 style: AppTextStyles.h2.copyWith(color: forecastColor),
               ),
               const Spacer(),
@@ -79,13 +81,13 @@ class ForecastCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${l10n.forecastBudget}: ${(provider.convert(monthlyBudget)).toStringAsFixed(2)} $currencySymbol',
+                '${l10n.forecastBudget}: ${provider.formatAmount(monthlyBudget)} $currencySymbol',
                 style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
               ),
               Text(
-                '${l10n.forecastRemaining}: ${(provider.convert(budgetRemaining)).toStringAsFixed(2)} $currencySymbol',
+                '${l10n.forecastRemaining}: ${provider.formatAmount(budgetRemaining)} $currencySymbol',
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: budgetUsedPercent > 0.8 ? AppColors.expense : AppColors.textSecondary,
+                  color: budgetUsedPercent >= 1.0 ? AppColors.expense : AppColors.textSecondary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -101,7 +103,7 @@ class ForecastCard extends StatelessWidget {
               builder: (_, value, __) => LinearProgressIndicator(
                 value: value,
                 minHeight: 6,
-                backgroundColor: AppColors.border,
+                backgroundColor: context.palette.track,
                 valueColor: AlwaysStoppedAnimation<Color>(progressColor),
               ),
             ),

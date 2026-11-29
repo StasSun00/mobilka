@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -38,7 +39,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final history = provider.monthlyHistory;
     final period = provider.historyPeriod;
 
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     final subColor = textColor.withOpacity(0.6);
 
     // Данные для pie chart (только категории с расходами)
@@ -89,12 +90,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   Text(_currentMonthLabel(), style: TextStyle(fontSize: 13, color: textColor, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 4),
                   Text(
-                    '${provider.convert(totalExpense).toStringAsFixed(2)} ${provider.currencySymbol}',
+                    '${provider.formatAmount(totalExpense)} ${provider.currencySymbol}',
                     style: AppTextStyles.balanceAmount.copyWith(color: textColor),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${l10n.spentOf} ${provider.convert(provider.monthlyBudget).toStringAsFixed(2)} ${provider.currencySymbol}',
+                    '${l10n.spentOf} ${provider.formatAmount(provider.monthlyBudget)} ${provider.currencySymbol}',
                     style: TextStyle(fontSize: 13, color: textColor.withOpacity(0.75)),
                   ),
                   const SizedBox(height: 12),
@@ -121,10 +122,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     icon: Icons.savings_outlined,
                     iconColor: AppColors.income,
                     label: l10n.savings,
-                    value: '${provider.convert(savingsThisMonth).toStringAsFixed(0)} ${provider.currencySymbol}',
+                    value: '${provider.formatAmount(savingsThisMonth)} ${provider.currencySymbol}',
                     sub: savingsTrend >= 0
-                        ? '↑ на ${provider.convert(savingsTrend).toStringAsFixed(0)}'
-                        : '↓ на ${provider.convert(-savingsTrend).toStringAsFixed(0)}',
+                        ? '↑ на ${provider.formatAmount(savingsTrend)}'
+                        : '↓ на ${provider.formatAmount(-savingsTrend)}',
                     subColor: savingsTrend >= 0 ? AppColors.income : AppColors.expense,
                     textColor: textColor,
                   ),
@@ -153,7 +154,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     icon: Icons.today_outlined,
                     iconColor: const Color(0xFF7B61FF),
                     label: l10n.perDay,
-                    value: '${provider.convert(provider.dailyAverageExpense).toStringAsFixed(0)} ${provider.currencySymbol}',
+                    value: '${provider.formatAmount(provider.dailyAverageExpense)} ${provider.currencySymbol}',
                     sub: l10n.avgExpense,
                     subColor: AppColors.textSecondary,
                     textColor: textColor,
@@ -166,7 +167,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     icon: Icons.arrow_upward_rounded,
                     iconColor: const Color(0xFFE67E22),
                     label: l10n.incomeInsight,
-                    value: '${provider.convert(provider.monthlyIncome).toStringAsFixed(0)} ${provider.currencySymbol}',
+                    value: '${provider.formatAmount(provider.monthlyIncome)} ${provider.currencySymbol}',
                     sub: prevMonthIncome > 0
                         ? (provider.monthlyIncome >= prevMonthIncome ? l10n.vsPrevMonthUp : l10n.vsPrevMonthDown)
                         : l10n.thisMonth,
@@ -273,7 +274,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     Flexible(child: Text(l10n.categoryTitle(e.key), style: AppTextStyles.bodyMedium.copyWith(color: textColor, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                     const SizedBox(width: 8),
                                     Text(
-                                      '${provider.convert(e.value).toStringAsFixed(0)} ${provider.currencySymbol}',
+                                      '${provider.formatAmount(e.value)} ${provider.currencySymbol}',
                                       style: AppTextStyles.bodySmall.copyWith(color: textColor, fontWeight: FontWeight.w600),
                                     ),
                                   ],
@@ -284,7 +285,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                   child: LinearProgressIndicator(
                                     value: percent,
                                     minHeight: 5,
-                                    backgroundColor: isDark ? const Color(0xFF2C2C2C) : AppColors.border,
+                                    backgroundColor: context.palette.track,
                                     valueColor: AlwaysStoppedAnimation<Color>(e.key.color),
                                   ),
                                 ),
@@ -323,7 +324,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(child: Text(cat.customTitle ?? l10n.categoryTitle(cat.category), style: AppTextStyles.bodyMedium.copyWith(color: textColor))),
                                   Text(
-                                    '${provider.convert(spent).toStringAsFixed(0)} /${provider.convert(cat.monthlyLimit).toStringAsFixed(0)} ${provider.currencySymbol}',
+                                    '${provider.formatAmount(spent)} /${provider.formatAmount(cat.monthlyLimit)} ${provider.currencySymbol}',
                                     style: AppTextStyles.bodySmall.copyWith(
                                       color: isOver ? AppColors.expense : textColor,
                                       fontWeight: isOver ? FontWeight.w600 : FontWeight.w400,
@@ -337,7 +338,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 child: LinearProgressIndicator(
                                   value: cat.getProgressWithActual(spent),
                                   minHeight: 5,
-                                  backgroundColor: isDark ? const Color(0xFF2C2C2C) : AppColors.border,
+                                  backgroundColor: context.palette.track,
                                   valueColor: AlwaysStoppedAnimation<Color>(
                                     isOver ? AppColors.expense : cat.category.color,
                                   ),
@@ -347,7 +348,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 Align(
                                   alignment: Alignment.centerRight,
                                   child: Text(
-                                    '${l10n.overBudgetBy} ${provider.convert(spent - cat.monthlyLimit).toStringAsFixed(0)} ${provider.currencySymbol}',
+                                    '${l10n.overBudgetBy} ${provider.formatAmount(spent - cat.monthlyLimit)} ${provider.currencySymbol}',
                                     style: AppTextStyles.bodySmall.copyWith(color: AppColors.expense),
                                   ),
                                 ),
@@ -373,7 +374,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     : l10n.moreCategoriesLabel(totalCats - _categoriesInitialCount),
                                 key: ValueKey(_categoriesExpanded),
                                 style: AppTextStyles.bodySmall.copyWith(
-                                  color: AppColors.primaryYellow,
+                                  color: context.palette.accentText,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -383,7 +384,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               turns: _categoriesExpanded ? 0.5 : 0,
                               duration: const Duration(milliseconds: 300),
                               curve: Curves.easeInOut,
-                              child: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primaryYellow, size: 18),
+                              child: Icon(Icons.keyboard_arrow_down_rounded, color: context.palette.accentText, size: 18),
                             ),
                           ],
                         ),
@@ -423,7 +424,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               getTooltipItem: (group, groupIndex, rod, rodIndex) {
                                 final label = rodIndex == 0 ? l10n.tooltipIncome : l10n.tooltipExpense;
                                 return BarTooltipItem(
-                                  '$label\n${provider.convert(rod.toY).toStringAsFixed(0)} ${provider.currencySymbol}',
+                                  '$label\n${provider.formatAmount(rod.toY)} ${provider.currencySymbol}',
                                   const TextStyle(color: Colors.white, fontSize: 12),
                                 );
                               },
@@ -454,7 +455,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             show: true,
                             drawVerticalLine: false,
                             getDrawingHorizontalLine: (_) => FlLine(
-                              color: isDark ? Colors.white12 : AppColors.border,
+                              color: context.palette.border,
                               strokeWidth: 1,
                             ),
                           ),
@@ -527,7 +528,7 @@ class _PeriodSelector extends StatelessWidget {
     ];
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF0F2F5),
+        color: context.palette.surfaceAlt,
         borderRadius: BorderRadius.circular(20),
       ),
       padding: const EdgeInsets.all(3),
@@ -628,8 +629,7 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
 
     return Row(
       children: [

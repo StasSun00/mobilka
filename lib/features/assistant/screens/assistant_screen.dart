@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -72,10 +73,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final secondaryColor = isDark ? Colors.white54 : AppColors.textSecondary;
-    final inputBg = isDark ? const Color(0xFF1E1E1E) : AppColors.surface;
+    final textColor = context.palette.textPrimary;
+    final secondaryColor = context.palette.textSecondary;
+    final inputBg = context.palette.surface;
 
     return Scaffold(
       appBar: AppBar(
@@ -177,9 +177,8 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final botBg = isDark ? const Color(0xFF1E1E1E) : AppColors.surface;
+    final textColor = context.palette.textPrimary;
+    final botBg = context.palette.surface;
 
     if (message.fromUser) {
       return Align(
@@ -207,7 +206,7 @@ class _MessageBubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8, right: 32),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isWarning ? AppColors.expense.withValues(alpha: isDark ? 0.18 : 0.08) : botBg,
+          color: isWarning ? context.palette.expenseSoft : botBg,
           borderRadius: BorderRadius.circular(16),
           border: isWarning ? Border.all(color: AppColors.expense.withValues(alpha: 0.4)) : null,
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -65,10 +66,9 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
     final provider = context.watch<FinanceProvider>();
     final l10n = AppLocalizations.of(context);
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final bgColor = isDark ? const Color.fromARGB(255, 19, 19, 19) : Colors.white;
-    final bgButColor = isDark ? const Color.fromARGB(255, 42, 42, 42) : const Color.fromARGB(255, 231, 231, 231);
+    final textColor = context.palette.textPrimary;
+    final bgColor = context.palette.surface;
+    final bgButColor = context.palette.surfaceAlt;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -126,7 +126,7 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
               controller: _titleController,
               decoration: InputDecoration(
                 hintText: l10n.goalNameHint,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.border)),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),
@@ -140,7 +140,7 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
               decoration: InputDecoration(
                 hintText: l10n.targetAmountHint,
                 suffixText: '${provider.currencySymbol}',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.border)),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),
@@ -153,7 +153,7 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: context.palette.border),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(

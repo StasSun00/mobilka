@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -112,9 +113,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   void _showCategoryPicker(BuildContext ctx) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final bgColor = isDark ? const Color.fromARGB(255, 19, 19, 19) : const Color.fromARGB(255, 255, 255, 255);
+    final textColor = context.palette.textPrimary;
+    final bgColor = context.palette.background;
     final l10n = AppLocalizations.of(context);
 
     showModalBottomSheet(
@@ -177,8 +177,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     final l10n = AppLocalizations.of(context);
 
     final provider = context.watch<FinanceProvider>();
@@ -364,8 +363,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     final dateFmt = DateFormat('d MMM', Localizations.localeOf(context).toString());
     final isCustom = _period == _PeriodFilter.custom && _customRange != null;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color.fromARGB(255, 48, 48, 48) : AppColors.surface;
+    final bgColor = context.palette.surface;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -423,9 +421,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               child: Container(
                 width: 26, height: 26,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: context.palette.surfaceAlt,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: const Icon(Icons.close_rounded, size: 13, color: AppColors.textSecondary),
               ),
@@ -440,7 +438,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               decoration: BoxDecoration(
                 color: isCustom ? AppColors.primaryYellow : bgColor,
                 borderRadius: BorderRadius.circular(10),
-                border: isCustom ? null : Border.all(color: AppColors.border),
+                border: isCustom ? null : Border.all(color: context.palette.border),
               ),
               child: Icon(
                 Icons.calendar_month_outlined,
@@ -458,7 +456,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               decoration: BoxDecoration(
                 color: _categoryFilter != null ? AppColors.primaryYellow : bgColor,
                 borderRadius: BorderRadius.circular(10),
-                border: _categoryFilter == null ? Border.all(color: AppColors.border) : null,
+                border: _categoryFilter == null ? Border.all(color: context.palette.border) : null,
               ),
               child: Icon(
                 Icons.tune_rounded,
@@ -478,8 +476,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     String currencySymbol,
     FinanceProvider provider,
   ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color.fromARGB(255, 48, 48, 48) : AppColors.surface;
+    final bgColor = context.palette.surface;
 
     final color = _typeFilter == _TypeFilter.expense ? AppColors.expense : AppColors.income;
     return Padding(
@@ -539,7 +536,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        provider.convert(total).toStringAsFixed(2),
+                        provider.formatAmount(total),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -629,7 +626,7 @@ class _TypeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     final arrowColor = isDark ? Colors.black : Colors.white;
 
     final total = transactions.fold(0.0, (s, t) => s + t.amount);
@@ -683,7 +680,7 @@ class _TypeCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '${(amount).toStringAsFixed(2)} $currencySymbol',
+              '${NumberFormat.decimalPattern('ru').format(amount.round())} $currencySymbol',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -730,9 +727,8 @@ class _PeriodChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color.fromARGB(255, 66, 66, 66) : const Color.fromARGB(255, 237, 237, 237);
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final bgColor = context.palette.surfaceAlt;
+    final textColor = context.palette.textPrimary;
 
     return GestureDetector(
       onTap: onTap,
@@ -741,7 +737,7 @@ class _PeriodChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? AppColors.primaryYellow : bgColor,
           borderRadius: BorderRadius.circular(20),
-          border: selected ? null : Border.all(color: AppColors.border),
+          border: selected ? null : Border.all(color: context.palette.border),
         ),
         child: Text(
           label,
@@ -768,9 +764,8 @@ class _TransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.read<FinanceProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
+    final textColor = context.palette.textPrimary;
+    final secondaryColor = context.palette.textSecondary;
 
     final l10n = AppLocalizations.of(context);
     return InkWell(
@@ -813,7 +808,7 @@ class _TransactionTile extends StatelessWidget {
               ),
             ),
             Text(
-              '${transaction.isExpense ? '−' : '+'}${((provider.convert(transaction.amount))).toStringAsFixed(2)} ${currencySymbol}',
+              '${transaction.isExpense ? '−' : '+'}${provider.formatAmount(transaction.amount)} $currencySymbol',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,

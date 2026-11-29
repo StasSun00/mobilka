@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../../../core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -25,10 +26,9 @@ class GoalPlanSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final secondaryColor = isDark ? Colors.white54 : AppColors.textSecondary;
-    final boxColor = isDark ? const Color.fromARGB(255, 41, 41, 41) : const Color.fromARGB(255, 241, 241, 241);
+    final textColor = context.palette.textPrimary;
+    final secondaryColor = context.palette.textSecondary;
+    final boxColor = context.palette.surfaceAlt;
 
     String money(double rub) =>
         '${NumberFormat.decimalPattern('ru').format(provider.convert(rub).round())} ${provider.currencySymbol}';
@@ -122,7 +122,7 @@ class GoalPlanSection extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.expense.withValues(alpha: isDark ? 0.18 : 0.08),
+                color: context.palette.expenseSoft,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.expense.withValues(alpha: 0.4)),
               ),
@@ -156,7 +156,7 @@ class GoalPlanSection extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
-                      child: Text('Перенести срок на ${DateFormat('MMMM yyyy', 'ru_RU').format(realisticDate)}'),
+                      child: Text('Перенести срок на ${DateFormat('LLLL yyyy', 'ru_RU').format(realisticDate)}'),
                     )
                   else
                     Text(

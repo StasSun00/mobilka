@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -21,8 +22,7 @@ class GoalDetailSheet extends StatelessWidget {
 
   void _confirmDelete(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
 
     showDialog(
       context: context,
@@ -58,8 +58,7 @@ class GoalDetailSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final provider = context.read<FinanceProvider>();
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
 
     final controller = TextEditingController();
     String? errorText;
@@ -85,18 +84,18 @@ class GoalDetailSheet extends StatelessWidget {
                   hintText: l10n.amountHint,
                   suffixText: '${provider.currencySymbol}',
                   errorText: errorText,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.border)),
                   focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                '${l10n.available} ${(provider.convert(balance).toStringAsFixed(2))} ${provider.currencySymbol}',
+                '${l10n.available} ${(provider.formatAmount(balance))} ${provider.currencySymbol}',
                 style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
               ),
               if (goal.remaining > 0)
                 Text(
-                  '${l10n.untilGoal} ${provider.convert(goal.remaining).toStringAsFixed(2)} ${provider.currencySymbol}',
+                  '${l10n.untilGoal} ${provider.formatAmount(goal.remaining)} ${provider.currencySymbol}',
                   style: AppTextStyles.bodySmall.copyWith(color: textColor.withOpacity(0.8)),
                 ),
             ],
@@ -142,10 +141,9 @@ class GoalDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final bgColor = isDark ? const Color.fromARGB(255, 19, 19, 19) : Colors.white;
-    final bgPolColor = isDark ? const Color.fromARGB(255, 41, 41, 41) : const Color.fromARGB(255, 241, 241, 241);
+    final textColor = context.palette.textPrimary;
+    final bgColor = context.palette.surface;
+    final bgPolColor = context.palette.surfaceAlt;
 
     final provider = context.watch<FinanceProvider>();
     final currentGoal = provider.goals.firstWhere((g) => g.id == goal.id, orElse: () => goal);
@@ -225,7 +223,7 @@ class GoalDetailSheet extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: isCompleted ? AppColors.income : AppColors.textPrimary,
+                                  color: isCompleted ? AppColors.income : context.palette.textPrimary,
                                 ),
                               ),
                             ),
@@ -257,7 +255,7 @@ class GoalDetailSheet extends StatelessWidget {
                       builder: (_, value, __) => LinearProgressIndicator(
                         value: value,
                         minHeight: 10,
-                        backgroundColor: AppColors.border,
+                        backgroundColor: context.palette.track,
                         valueColor: AlwaysStoppedAnimation<Color>(
                           isCompleted ? AppColors.income : AppColors.primaryYellow,
                         ),
@@ -279,25 +277,25 @@ class GoalDetailSheet extends StatelessWidget {
                         _InfoRow(
                           label: l10n.savedAmount,
                           label_color: textColor.withOpacity(0.6),
-                          value: '${provider.convert(currentGoal.currentAmount).toStringAsFixed(2)} ${provider.currencySymbol}',
+                          value: '${provider.formatAmount(currentGoal.currentAmount)} ${provider.currencySymbol}',
                           valueColor: AppColors.income,
                         ),
-                        const Divider(height: 16, color: AppColors.border),
+                        Divider(height: 16, color: context.palette.border),
                         _InfoRow(
                           label: l10n.targetLabel,
                           label_color: textColor.withOpacity(0.6),
-                          value: '${provider.convert(currentGoal.targetAmount).toStringAsFixed(2)} ${provider.currencySymbol}',
+                          value: '${provider.formatAmount(currentGoal.targetAmount)} ${provider.currencySymbol}',
                           valueColor: textColor,
                         ),
                         if (!isCompleted) ...[
-                          const Divider(height: 16, color: AppColors.border),
+                          Divider(height: 16, color: context.palette.border),
                           _InfoRow(
                             label: l10n.remainingToSave,
                             label_color: textColor.withOpacity(0.6),
-                            value: '${provider.convert(currentGoal.remaining).toStringAsFixed(2)} ${provider.currencySymbol}',
+                            value: '${provider.formatAmount(currentGoal.remaining)} ${provider.currencySymbol}',
                             valueColor: AppColors.expense,
                           ),
-                          const Divider(height: 16, color: AppColors.border),
+                          Divider(height: 16, color: context.palette.border),
                           _InfoRow(
                             label: l10n.deadlineLabel,
                             label_color: textColor.withOpacity(0.6),
@@ -442,7 +440,7 @@ class _InfoRow extends StatelessWidget {
           value,
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.w600,
-            color: valueColor ?? AppColors.textPrimary,
+            color: valueColor ?? context.palette.textPrimary,
           ),
         ),
       ],

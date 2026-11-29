@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -17,8 +18,7 @@ class LearningScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     final total = LessonsData.all.length;
     final passed = provider.passedLessonsCount;
 
@@ -61,7 +61,7 @@ class LearningScreen extends StatelessWidget {
             Text(
               'Маленькие шаги, которые закрепляют привычки. Прогресс считается по операциям, '
               'которые ты добавляешь сам.',
-              style: AppTextStyles.bodySmall.copyWith(color: isDark ? Colors.white54 : AppColors.textSecondary),
+              style: AppTextStyles.bodySmall.copyWith(color: context.palette.textSecondary),
             ),
             const SizedBox(height: 12),
             ...challenges.map((c) => Padding(
@@ -144,10 +144,9 @@ class _LessonTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF1E1E1E) : AppColors.surface;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final secondaryColor = isDark ? Colors.white54 : AppColors.textSecondary;
+    final cardColor = context.palette.surface;
+    final textColor = context.palette.textPrimary;
+    final secondaryColor = context.palette.textSecondary;
 
     return Material(
       color: cardColor,

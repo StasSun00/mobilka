@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -22,7 +23,6 @@ class AchievementsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = Theme.of(context).colorScheme.onSurface;
 
     return Column(
@@ -45,9 +45,7 @@ class AchievementsCard extends StatelessWidget {
           itemBuilder: (ctx, index) {
             final badge = achievements[index];
             final unlocked = badge['unlocked'] as bool;
-            final lockedIconColor = isDark
-                ? const Color(0x55AAAAAA)
-                : const Color(0x55000000);
+            final lockedIconColor = context.palette.textMuted;
 
             return GestureDetector(
               onTap: () => _showBadgeModal(context, badge),
@@ -61,9 +59,9 @@ class AchievementsCard extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: unlocked
                           ? AppColors.primaryYellow
-                          : (isDark ? const Color(0xFF2C2C2C) : AppColors.surface),
+                          : (context.palette.surfaceAlt),
                       border: Border.all(
-                        color: unlocked ? AppColors.primaryYellow : AppColors.border,
+                        color: unlocked ? AppColors.primaryYellow : context.palette.border,
                         width: 2,
                       ),
                       boxShadow: unlocked
@@ -118,11 +116,10 @@ class _BadgeModal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
+    final bgColor = context.palette.surface;
     final textColor = Theme.of(context).colorScheme.onSurface;
-    final surfaceColor = isDark ? const Color(0xFF2C2C2C) : AppColors.surface;
-    final lockedIconColor = isDark ? const Color(0x55AAAAAA) : const Color(0x55000000);
+    final surfaceColor = context.palette.surfaceAlt;
+    final lockedIconColor = context.palette.textMuted;
 
     return Container(
       decoration: BoxDecoration(
@@ -138,7 +135,7 @@ class _BadgeModal extends StatelessWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: AppColors.border,
+              color: context.palette.border,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -152,9 +149,9 @@ class _BadgeModal extends StatelessWidget {
               shape: BoxShape.circle,
               color: unlocked
                   ? AppColors.primaryYellow
-                  : (isDark ? const Color(0xFF2C2C2C) : AppColors.surface),
+                  : (context.palette.surfaceAlt),
               border: Border.all(
-                color: unlocked ? AppColors.primaryYellow : AppColors.border,
+                color: unlocked ? AppColors.primaryYellow : context.palette.border,
                 width: 3,
               ),
               boxShadow: unlocked
@@ -188,7 +185,7 @@ class _BadgeModal extends StatelessWidget {
                   : surfaceColor,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: unlocked ? AppColors.income : AppColors.border,
+                color: unlocked ? AppColors.income : context.palette.border,
               ),
             ),
             child: Row(

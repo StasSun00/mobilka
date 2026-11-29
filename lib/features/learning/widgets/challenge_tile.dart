@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -20,8 +21,8 @@ class ChallengeTile extends StatelessWidget {
       case ChallengeType.logDays:
         return 'Записано дней: ${p.current.toInt()} из ${c.days}';
       case ChallengeType.saveToGoal:
-        return 'Отложено ${provider.convert(p.current).toStringAsFixed(0)} из '
-            '${provider.convert(c.amount).toStringAsFixed(0)} ${provider.currencySymbol}';
+        return 'Отложено ${provider.formatAmount(p.current)} из '
+            '${provider.formatAmount(c.amount)} ${provider.currencySymbol}';
       case ChallengeType.passLesson:
         return p.done ? 'Урок пройден' : 'Урок ещё не пройден';
     }
@@ -30,10 +31,9 @@ class ChallengeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF1E1E1E) : AppColors.surface;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final secondaryColor = isDark ? Colors.white54 : AppColors.textSecondary;
+    final cardColor = context.palette.surface;
+    final textColor = context.palette.textPrimary;
+    final secondaryColor = context.palette.textSecondary;
 
     final completed = provider.isChallengeCompleted(challenge.id);
     final active = provider.isChallengeActive(challenge.id);
@@ -79,7 +79,7 @@ class ChallengeTile extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: progress.fraction,
                 minHeight: 6,
-                backgroundColor: isDark ? const Color(0xFF2C2C2C) : AppColors.border,
+                backgroundColor: context.palette.track,
                 valueColor: AlwaysStoppedAnimation<Color>(
                   progress.failed ? AppColors.expense : AppColors.primaryYellow,
                 ),

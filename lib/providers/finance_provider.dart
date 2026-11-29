@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models/transaction.dart';
 import '../data/models/goal.dart';
@@ -736,6 +737,13 @@ class FinanceProvider extends ChangeNotifier {
 
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString('selected_currency', code);
+}
+
+// Сумма для показа в выбранной валюте: «57 957», мелкие суммы в долларах и евро — с копейками («0,46»)
+String formatAmount(double amountInRub) {
+  final value = convert(amountInRub);
+  final needsCents = value.abs() < 100 && value != value.roundToDouble();
+  return NumberFormat.decimalPatternDigits(locale: 'ru', decimalDigits: needsCents ? 2 : 0).format(value);
 }
 
 double convert(double amount){

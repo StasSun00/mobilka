@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/tbank_card.dart';
@@ -87,7 +88,7 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                         child: LinearProgressIndicator(
                           value: widget.score / 100,
                           minHeight: 8,
-                          backgroundColor: AppColors.border,
+                          backgroundColor: context.palette.track,
                           valueColor: AlwaysStoppedAnimation<Color>(_scoreColor),
                         ),
                       ),
@@ -112,7 +113,7 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 14),
-                    Container(height: 1, color: AppColors.border),
+                    Container(height: 1, color: context.palette.border),
                     const SizedBox(height: 12),
                     Text(
                       l10n.howRatingCalculated,
@@ -194,7 +195,7 @@ class _ScoreRow extends StatelessWidget {
           child: LinearProgressIndicator(
             value: score / maxScore,
             minHeight: 5,
-            backgroundColor: AppColors.border,
+            backgroundColor: context.palette.track,
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),

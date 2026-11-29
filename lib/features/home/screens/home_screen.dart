@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -52,9 +53,8 @@ class HomeScreen extends StatelessWidget {
     final provider = context.watch<FinanceProvider>();
     final l10n = AppLocalizations.of(context);
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
+    final textColor = context.palette.textPrimary;
+    final secondaryColor = context.palette.textSecondary;
 
     return Scaffold(
       body: SafeArea(

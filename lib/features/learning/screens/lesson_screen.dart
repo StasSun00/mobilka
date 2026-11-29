@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/learning/lessons_data.dart';
@@ -48,10 +49,9 @@ class _LessonScreenState extends State<LessonScreen> {
   @override
   Widget build(BuildContext context) {
     final lesson = widget.lesson;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final cardColor = isDark ? const Color(0xFF1E1E1E) : AppColors.surface;
-    final dotInactive = isDark ? Colors.white24 : AppColors.border;
+    final textColor = context.palette.textPrimary;
+    final cardColor = context.palette.surface;
+    final dotInactive = context.palette.border;
 
     return Scaffold(
       appBar: AppBar(

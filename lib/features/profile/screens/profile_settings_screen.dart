@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -14,11 +15,11 @@ class ProfileSettingsScreen extends StatelessWidget {
     final provider = context.watch<FinanceProvider>();
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF121212) : const Color(0xFFF2F2F7);
-    final cardColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final secondaryColor = isDark ? Colors.white54 : AppColors.textSecondary;
-    final headerColor = isDark ? Colors.white54 : const Color(0xFF6C6C70);
+    final bgColor = context.palette.background;
+    final cardColor = context.palette.surface;
+    final textColor = context.palette.textPrimary;
+    final secondaryColor = context.palette.textSecondary;
+    final headerColor = context.palette.textSecondary;
 
     final profile = provider.userProfile;
 
@@ -272,14 +273,13 @@ class ProfileSettingsScreen extends StatelessWidget {
     required void Function(String) onSave,
   }) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     final controller = TextEditingController(text: current);
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        backgroundColor: context.palette.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(title, style: AppTextStyles.h3.copyWith(color: textColor)),
         content: TextField(
@@ -287,7 +287,7 @@ class ProfileSettingsScreen extends StatelessWidget {
           autofocus: true,
           decoration: InputDecoration(
             hintText: title,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.border)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
           ),
         ),
@@ -319,14 +319,13 @@ class ProfileSettingsScreen extends StatelessWidget {
 
   // Выбор демо-профиля: список профилей, затем подтверждение замены данных
   void _showPersonaDialog(BuildContext context, FinanceProvider provider, AppLocalizations l10n) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final secondaryColor = isDark ? Colors.white54 : AppColors.textSecondary;
+    final textColor = context.palette.textPrimary;
+    final secondaryColor = context.palette.textSecondary;
     final isRu = provider.locale.languageCode == 'ru';
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      backgroundColor: context.palette.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (sheetContext) => SafeArea(
         child: Column(
@@ -340,7 +339,7 @@ class ProfileSettingsScreen extends StatelessWidget {
               title: Text(p.title(isRu), style: TextStyle(color: textColor)),
               subtitle: Text(p.description(isRu), style: TextStyle(color: secondaryColor, fontSize: 12)),
               trailing: provider.persona == p
-                  ? const Icon(Icons.check, color: AppColors.primaryYellow)
+                  ? Icon(Icons.check, color: context.palette.accentText)
                   : null,
               onTap: () async {
                 Navigator.pop(sheetContext);
@@ -373,11 +372,10 @@ class ProfileSettingsScreen extends StatelessWidget {
   }
 
   void _showYearDialog(BuildContext context, FinanceProvider provider, AppLocalizations l10n) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      backgroundColor: context.palette.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => SafeArea(
         child: Column(
@@ -389,7 +387,7 @@ class ProfileSettingsScreen extends StatelessWidget {
             ...List.generate(6, (i) => i + 1).map((year) => ListTile(
               title: Text(l10n.studyYearLabel(year), style: TextStyle(color: textColor)),
               trailing: provider.userProfile.yearOfStudy == year
-                  ? const Icon(Icons.check, color: AppColors.primaryYellow)
+                  ? Icon(Icons.check, color: context.palette.accentText)
                   : null,
               onTap: () {
                 provider.updateUserProfile(year: year);
@@ -403,13 +401,12 @@ class ProfileSettingsScreen extends StatelessWidget {
   }
 
   void _showCurrencyPicker(BuildContext context, FinanceProvider provider, AppLocalizations l10n) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     final currencies = l10n.currencies;
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      backgroundColor: context.palette.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => SafeArea(
         child: Column(
@@ -421,7 +418,7 @@ class ProfileSettingsScreen extends StatelessWidget {
             ...currencies.map((c) => ListTile(
               leading: Text(c['symbol']!, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryYellow)),
               title: Text(c['full']!, style: TextStyle(color: textColor)),
-              trailing: provider.selectedCurrency == c['code'] ? const Icon(Icons.check, color: AppColors.primaryYellow) : null,
+              trailing: provider.selectedCurrency == c['code'] ? Icon(Icons.check, color: context.palette.accentText) : null,
               onTap: () {
                 provider.setCurrency(c['code']!);
                 Navigator.pop(context);
@@ -434,8 +431,7 @@ class ProfileSettingsScreen extends StatelessWidget {
   }
 
   void _showLanguagePicker(BuildContext context, FinanceProvider provider, AppLocalizations l10n) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     final languages = [
       {'flag': '🇷🇺', 'name': 'Русский', 'code': 'ru'},
       {'flag': '🇬🇧', 'name': 'English', 'code': 'en'},
@@ -443,7 +439,7 @@ class ProfileSettingsScreen extends StatelessWidget {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      backgroundColor: context.palette.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => SafeArea(
         child: Column(
@@ -456,7 +452,7 @@ class ProfileSettingsScreen extends StatelessWidget {
               leading: Text(lang['flag']!, style: const TextStyle(fontSize: 24)),
               title: Text(lang['name']!, style: TextStyle(color: textColor)),
               trailing: provider.locale.languageCode == lang['code']
-                  ? const Icon(Icons.check, color: AppColors.primaryYellow)
+                  ? Icon(Icons.check, color: context.palette.accentText)
                   : null,
               onTap: () {
                 provider.setLocale(Locale(lang['code']!));

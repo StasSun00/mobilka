@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -50,7 +51,7 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
 
     return Scaffold(
       appBar: AppBar(
@@ -67,8 +68,8 @@ class _QuizScreenState extends State<QuizScreen> {
 
   Widget _buildQuestion(bool isDark, Color textColor) {
     final q = _question;
-    final secondaryColor = isDark ? Colors.white54 : AppColors.textSecondary;
-    final cardColor = isDark ? const Color(0xFF1E1E1E) : AppColors.surface;
+    final secondaryColor = context.palette.textSecondary;
+    final cardColor = context.palette.surface;
     final answered = _selected != null;
     final answeredCorrectly = _selected == q.correctIndex;
 

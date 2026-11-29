@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -22,9 +23,8 @@ class RecentTransactionsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
+    final textColor = context.palette.textPrimary;
+    final secondaryColor = context.palette.textSecondary;
     final l10n = AppLocalizations.of(context);
 
     return Column(
@@ -75,8 +75,7 @@ class _TransactionItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.read<FinanceProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     final dateStr = DateFormat('d MMM', Localizations.localeOf(context).toString()).format(transaction.date);
 
     return InkWell(
@@ -111,7 +110,7 @@ class _TransactionItem extends StatelessWidget {
             ),
           ),
           Text(
-            '${transaction.isExpense ? '−' : '+'}${(provider.convert(transaction.amount)).toStringAsFixed(2)} ${currencySymbol}',
+            '${transaction.isExpense ? '−' : '+'}${provider.formatAmount(transaction.amount)} ${currencySymbol}',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,

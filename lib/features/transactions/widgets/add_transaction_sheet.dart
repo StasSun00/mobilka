@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -92,10 +93,9 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color.fromARGB(255, 18, 18, 18) : Colors.white;
-    final bgButColor = isDark ? const Color.fromARGB(255, 42, 42, 42) : const Color.fromARGB(255, 238, 238, 238);
-    final textColor = isDark ? const Color.fromARGB(255, 206, 206, 206) : Colors.black;
+    final bgColor = context.palette.surface;
+    final bgButColor = context.palette.surfaceAlt;
+    final textColor = context.palette.textPrimary;
     final l10n = AppLocalizations.of(context);
 
     return SingleChildScrollView(
@@ -168,7 +168,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                 suffixStyle: AppTextStyles.h2.copyWith(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: context.palette.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -188,7 +188,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                 hintStyle: AppTextStyles.bodyLarge.copyWith(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: context.palette.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),

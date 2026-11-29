@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../l10n/app_localizations.dart';
@@ -29,8 +30,7 @@ class RecommendationsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     final l10n = AppLocalizations.of(context);
 
     if (tips.isEmpty) return const SizedBox.shrink();
@@ -79,30 +79,22 @@ class _TipCardState extends State<_TipCard> {
   bool _expanded = false;
   bool _whyShown = false;
 
-  Color _bgColor(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    switch (widget.tip.category) {
-      case TipCategory.warning:
-        return isDark ? const Color(0xFF3D1515) : const Color(0xFFFFEEEE);
-      case TipCategory.goal:
-        return isDark ? const Color(0xFF2C2A14) : const Color(0xFFFFFDE7);
-      case TipCategory.success:
-        return isDark ? const Color(0xFF0D2818) : const Color(0xFFE8F5E9);
-      case TipCategory.info:
-        return isDark ? const Color(0xFF1A2A3A) : const Color(0xFFF5F5F5);
-    }
-  }
+  // Карточка всегда цвета поверхности; тип подсказки показывает мягкий кружок под иконкой
+  Color _bgColor(BuildContext context) => context.palette.surface;
 
-  Color _borderColor() {
+  Color _borderColor() => context.palette.border;
+
+  Color _iconBg(BuildContext context) {
+    final p = context.palette;
     switch (widget.tip.category) {
       case TipCategory.warning:
-        return const Color(0xFFFFCDD2);
+        return p.expenseSoft;
       case TipCategory.goal:
-        return AppColors.primaryYellow.withOpacity(0.5);
+        return p.accentSoft;
       case TipCategory.success:
-        return const Color(0xFFC8E6C9);
+        return p.incomeSoft;
       case TipCategory.info:
-        return AppColors.border;
+        return p.surfaceAlt;
     }
   }
 
@@ -128,8 +120,7 @@ class _TipCardState extends State<_TipCard> {
 
   // Небольшая кнопка для действий подсказки: урок, задание, переход
   Widget _smallButton(String label, VoidCallback? onPressed, {bool primary = false}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
     const padding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
     const textStyle = TextStyle(fontWeight: FontWeight.w600, fontSize: 13);
@@ -195,9 +186,8 @@ class _TipCardState extends State<_TipCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final secondaryColor = isDark ? Colors.white70 : AppColors.textSecondary;
+    final textColor = context.palette.textPrimary;
+    final secondaryColor = context.palette.textSecondary;
     final buttons = _buttons(context.watch<FinanceProvider>());
 
     return Padding(
@@ -205,20 +195,25 @@ class _TipCardState extends State<_TipCard> {
       child: Container(
         decoration: BoxDecoration(
           color: _bgColor(context),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _borderColor()),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
           children: [
             InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
               onTap: () => setState(() => _expanded = !_expanded),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 child: Row(
                   children: [
-                    Text(widget.tip.icon, style: const TextStyle(fontSize: 16)),
-                    const SizedBox(width: 10),
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: _iconBg(context), shape: BoxShape.circle),
+                      child: Text(widget.tip.icon, style: const TextStyle(fontSize: 16)),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         widget.tip.title,

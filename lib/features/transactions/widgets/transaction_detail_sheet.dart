@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_palette.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -17,10 +18,9 @@ class TransactionDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.read<FinanceProvider>();
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color.fromARGB(255, 18, 18, 18) : Colors.white;
-    final bgButColor = isDark ? const Color.fromARGB(255, 55, 55, 55) : const Color.fromARGB(255, 238, 238, 238);
-    final textColor = isDark ? const Color.fromARGB(255, 215, 215, 215) : AppColors.textPrimary;
+    final bgColor = context.palette.surface;
+    final bgButColor = context.palette.surfaceAlt;
+    final textColor = context.palette.textPrimary;
 
     final l10n = AppLocalizations.of(context);
     final fmt = NumberFormat('#,##0.##', Localizations.localeOf(context).toString());
@@ -199,8 +199,7 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? const Color.fromARGB(255, 215, 215, 215) : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),

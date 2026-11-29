@@ -1,5 +1,6 @@
 // lib/features/profile/widgets/budget_categories_list.dart
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_palette.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -25,8 +26,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
   void _showQuickEditDialog(BuildContext context, BudgetCategory category) {
     final l10n = AppLocalizations.of(context);
     final provider = context.read<FinanceProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
     final baseAmount = provider.convert(category.monthlyLimit.toDouble());
     final controller = TextEditingController(text: baseAmount.toStringAsFixed(2));
     final displayTitle = category.customTitle ?? l10n.categoryTitle(category.category);
@@ -34,7 +34,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        backgroundColor: context.palette.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(displayTitle, style: AppTextStyles.h3.copyWith(color: textColor)),
         content: Column(
@@ -50,7 +50,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                 suffixText: provider.currencySymbol,
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border)),
+                    borderSide: BorderSide(color: context.palette.border)),
                 focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(color: AppColors.primaryYellow, width: 2)),
@@ -101,8 +101,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final provider = context.read<FinanceProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
+    final textColor = context.palette.textPrimary;
 
     final total = widget.categories.length;
     final visibleCount = _expanded ? total : _initialCount.clamp(0, total);
@@ -122,7 +121,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
             ),
             TextButton(
               onPressed: () => _showCategoryEditor(context),
-              child: Text(l10n.editBudget, style: const TextStyle(color: AppColors.primaryYellow, fontSize: 13)),
+              child: Text(l10n.editBudget, style: TextStyle(color: context.palette.accentText, fontSize: 13)),
             ),
           ],
         ),
@@ -144,8 +143,6 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
               final cat = visible[index];
 
               final double actualSpentRaw = provider.getSpentForBudgetCategory(cat);
-              final spent = provider.convert(actualSpentRaw);
-              final limit = provider.convert(cat.monthlyLimit.toDouble());
               final progress = cat.monthlyLimit > 0
                   ? (actualSpentRaw / cat.monthlyLimit).clamp(0.0, 1.0)
                   : 0.0;
@@ -166,9 +163,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                           height: 38,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: isDark
-                                ? const Color(0xFF2C2C2C)
-                                : const Color(0xFFF0F0F0),
+                            color: context.palette.surfaceAlt,
                           ),
                           child: Center(
                             child: Text(cat.emoji, style: const TextStyle(fontSize: 20)),
@@ -198,7 +193,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                       child: LinearProgressIndicator(
                         value: progress,
                         minHeight: 4,
-                        backgroundColor: isDark ? const Color(0xFF3A3A3A) : AppColors.border,
+                        backgroundColor: context.palette.track,
                         valueColor: AlwaysStoppedAnimation<Color>(barColor),
                       ),
                     ),
@@ -207,7 +202,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${spent.toStringAsFixed(2)} ${provider.currencySymbol}',
+                          '${provider.formatAmount(actualSpentRaw)} ${provider.currencySymbol}',
                           style: AppTextStyles.bodySmall.copyWith(
                             color: overBudget ? AppColors.expense : textColor,
                             fontWeight: FontWeight.w600,
@@ -215,7 +210,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
                           ),
                         ),
                         Text(
-                          '${limit.toStringAsFixed(2)} ${provider.currencySymbol}',
+                          '${provider.formatAmount(cat.monthlyLimit)} ${provider.currencySymbol}',
                           style: AppTextStyles.bodySmall.copyWith(
                             color: AppColors.textSecondary,
                             fontSize: 11,
@@ -239,10 +234,10 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 13),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                color: context.palette.surface,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFE5E5E5),
+                  color: context.palette.border,
                 ),
               ),
               child: Row(
@@ -307,8 +302,8 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : AppColors.textPrimary;
-    final bgColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
+    final textColor = context.palette.textPrimary;
+    final bgColor = context.palette.surface;
     final provider = context.watch<FinanceProvider>();
     final categories = provider.budgetCategories;
 
@@ -327,7 +322,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
             Container(
               width: 40, height: 4,
               decoration: BoxDecoration(
-                color: isDark ? Colors.white24 : Colors.black12,
+                color: context.palette.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -387,7 +382,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                 itemCount: categories.length,
                 separatorBuilder: (_, __) => Padding(
                   padding: const EdgeInsets.only(left: 72),
-                  child: Divider(height: 1, color: isDark ? Colors.white10 : AppColors.divider),
+                  child: Divider(height: 1, color: context.palette.border),
                 ),
                 itemBuilder: (ctx2, i) {
                   final cat = categories[i];
@@ -440,13 +435,13 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                         width: 40, height: 40,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF0F0F0),
+                          color: context.palette.surfaceAlt,
                         ),
                         child: Center(child: Text(cat.emoji, style: const TextStyle(fontSize: 20))),
                       ),
                       title: Text(displayTitle, style: AppTextStyles.bodyMedium.copyWith(color: textColor, fontWeight: FontWeight.w600)),
                       subtitle: Text(
-                        '${l10n.limitLabel}: ${provider.convert(cat.monthlyLimit.toDouble()).toStringAsFixed(2)} ${provider.currencySymbol}',
+                        '${l10n.limitLabel}: ${provider.formatAmount(cat.monthlyLimit.toDouble())} ${provider.currencySymbol}',
                         style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
                       ),
                       trailing: Icon(Icons.drag_handle, color: AppColors.textSecondary.withOpacity(0.5)),
@@ -509,7 +504,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
                     decoration: BoxDecoration(
-                      color: selected ? AppColors.primaryYellow : (isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF0F0F0)),
+                      color: selected ? AppColors.primaryYellow : (context.palette.surfaceAlt),
                       borderRadius: BorderRadius.circular(8),
                       border: selected ? Border.all(color: AppColors.primaryYellow, width: 2) : null,
                     ),
