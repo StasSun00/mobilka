@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tz;
 
@@ -7,11 +9,12 @@ class NotificationService {
 
   static Future<void> init() async {
     tz.initializeTimeZones();
-    // Попробуем установить локацию для Омска (Asia/Omsk)
+    // Берём часовой пояс устройства, чтобы напоминание приходило в 21:00 по местному времени
     try {
-      tz.setLocalLocation(tz.getLocation('Asia/Omsk'));
+      final timezone = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(timezone.identifier));
     } catch (e) {
-      print("Локация не найдена, используется системное время");
+      debugPrint('Не удалось определить часовой пояс устройства, используется UTC: $e');
     }
 
     const AndroidInitializationSettings androidSettings =

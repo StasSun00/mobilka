@@ -45,6 +45,16 @@ class BalanceCard extends StatelessWidget {
             '${(provider.convert(balance)).toStringAsFixed(2)} ${currency}',
             style: AppTextStyles.balanceAmount,
           ),
+          // Показываем свободную сумму, только если часть денег лежит в целях
+          if (provider.totalGoalsSaved > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${l10n.available} ${provider.convert(provider.availableBalance).toStringAsFixed(2)} $currency',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textOnYellow.withOpacity(0.7),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [

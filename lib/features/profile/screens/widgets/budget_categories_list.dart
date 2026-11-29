@@ -143,7 +143,7 @@ class _BudgetCategoriesListState extends State<BudgetCategoriesList> {
             itemBuilder: (ctx, index) {
               final cat = visible[index];
 
-              final double actualSpentRaw = provider.getSpentForCategory(cat.category);
+              final double actualSpentRaw = provider.getSpentForBudgetCategory(cat);
               final spent = provider.convert(actualSpentRaw);
               final limit = provider.convert(cat.monthlyLimit.toDouble());
               final progress = cat.monthlyLimit > 0

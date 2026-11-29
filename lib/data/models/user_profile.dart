@@ -64,19 +64,19 @@ class  UserProfile {
     university: json['university'] ?? '',
     faculty: json['faculty'] ?? '',
     yearOfStudy: json['yearOfStudy'] ?? 1,
-    monthlyBudget: json['monthlyBudget'] ?? 0,
+    monthlyBudget: (json['monthlyBudget'] as num?)?.toDouble() ?? 0,
     email: json['email'] ?? '',
   );
 
   // Дефолтный профиль, если файл пустой
   factory UserProfile.empty() => UserProfile(
-    firstName: 'Влад',
-    lastName: 'Рогоза',
-    avatarInitials: 'ВР',
+    firstName: 'Иван',
+    lastName: 'Студентов',
+    avatarInitials: 'ИС',
     university: 'ОмГТУ',
     faculty: 'Информационные системы и технологии',
     yearOfStudy: 2,
     monthlyBudget: 30000,
-    email: 'rogoza.vladik@yandex.ru',
+    email: 'student@example.com',
   );
 }

@@ -5,14 +5,14 @@ import '../models/user_profile.dart';
 
 class MockData {
   static UserProfile get userProfile => UserProfile(
-        firstName: 'Владислав',
-        lastName: 'Рогоза',
-        avatarInitials: 'ВР',
+        firstName: 'Иван',
+        lastName: 'Студентов',
+        avatarInitials: 'ИС',
         university: 'ОмГТУ',
         faculty: 'Информационные системы и технологии',
         yearOfStudy: 2,
         monthlyBudget: 30000,
-        email: 'rogoza.vladik@yandex.ru',
+        email: 'student@example.com',
       );
 
   static List<Transaction> get transactions => [
@@ -274,22 +274,22 @@ class MockData {
       ];
 
   static List<BudgetCategory> get budgetCategories => [
-        BudgetCategory(category: TransactionCategory.supermarket, monthlyLimit: 6000, spent: 3691.10),
-        BudgetCategory(category: TransactionCategory.cafe, monthlyLimit: 3000, spent: 1680),
-        BudgetCategory(category: TransactionCategory.delivery, monthlyLimit: 2000, spent: 519.70),
-        BudgetCategory(category: TransactionCategory.food, monthlyLimit: 3000, spent: 213.50),
-        BudgetCategory(category: TransactionCategory.housing, monthlyLimit: 12000, spent: 12000),
-        BudgetCategory(category: TransactionCategory.transport, monthlyLimit: 2000, spent: 900),
-        BudgetCategory(category: TransactionCategory.entertainment, monthlyLimit: 2000, spent: 650),
-        BudgetCategory(category: TransactionCategory.shopping, monthlyLimit: 5000, spent: 5600),
-        BudgetCategory(category: TransactionCategory.education, monthlyLimit: 2000, spent: 1200),
-        BudgetCategory(category: TransactionCategory.health, monthlyLimit: 1500, spent: 798.40),
-        BudgetCategory(category: TransactionCategory.subscriptions, monthlyLimit: 1000, spent: 299),
-        BudgetCategory(category: TransactionCategory.sport, monthlyLimit: 2500, spent: 0),
-        BudgetCategory(category: TransactionCategory.beauty, monthlyLimit: 1000, spent: 0),
-        BudgetCategory(category: TransactionCategory.pets, monthlyLimit: 500, spent: 0),
-        BudgetCategory(category: TransactionCategory.gasStation, monthlyLimit: 1000, spent: 0),
-        BudgetCategory(category: TransactionCategory.other, monthlyLimit: 500, spent: 143),
+        BudgetCategory(category: TransactionCategory.supermarket, monthlyLimit: 6000),
+        BudgetCategory(category: TransactionCategory.cafe, monthlyLimit: 3000),
+        BudgetCategory(category: TransactionCategory.delivery, monthlyLimit: 2000),
+        BudgetCategory(category: TransactionCategory.food, monthlyLimit: 3000),
+        BudgetCategory(category: TransactionCategory.housing, monthlyLimit: 12000),
+        BudgetCategory(category: TransactionCategory.transport, monthlyLimit: 2000),
+        BudgetCategory(category: TransactionCategory.entertainment, monthlyLimit: 2000),
+        BudgetCategory(category: TransactionCategory.shopping, monthlyLimit: 5000),
+        BudgetCategory(category: TransactionCategory.education, monthlyLimit: 2000),
+        BudgetCategory(category: TransactionCategory.health, monthlyLimit: 1500),
+        BudgetCategory(category: TransactionCategory.subscriptions, monthlyLimit: 1000),
+        BudgetCategory(category: TransactionCategory.sport, monthlyLimit: 2500),
+        BudgetCategory(category: TransactionCategory.beauty, monthlyLimit: 1000),
+        BudgetCategory(category: TransactionCategory.pets, monthlyLimit: 500),
+        BudgetCategory(category: TransactionCategory.gasStation, monthlyLimit: 1000),
+        BudgetCategory(category: TransactionCategory.other, monthlyLimit: 500),
       ];
 
   // Данные для bar chart (6 последних месяцев)

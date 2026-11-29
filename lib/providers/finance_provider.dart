@@ -30,6 +30,7 @@ class FinanceProvider extends ChangeNotifier {
   bool _limitNotifications = true;
   bool _marketingEmail = false;
   bool _isEmailSending = false;
+  Set<String> _sentAlerts = {};
 
   FinanceProvider() {
     _transactions = List.from(MockData.transactions);
@@ -47,6 +48,7 @@ class FinanceProvider extends ChangeNotifier {
     _dailyReminder = prefs.getBool('daily_reminder') ?? true;
     _limitNotifications = prefs.getBool('limit_notifications') ?? true;
     _marketingEmail = prefs.getBool('marketing_email') ?? false;
+    _sentAlerts = (prefs.getStringList('sent_alerts') ?? []).toSet();
 
 
     final savedTheme = prefs.getString('theme_mode');
@@ -74,6 +76,12 @@ class FinanceProvider extends ChangeNotifier {
       _goals = list.map((e) => Goal.fromJson(e as Map<String, dynamic>)).toList();
     }
 
+    final categoriesJson = prefs.getString('budget_categories');
+    if (categoriesJson != null) {
+      final list = jsonDecode(categoriesJson) as List;
+      _budgetCategories = list.map((e) => BudgetCategory.fromJson(e as Map<String, dynamic>)).toList();
+    }
+
     _initialized = true;
     notifyListeners();
   }
@@ -82,6 +90,7 @@ class FinanceProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('transactions', jsonEncode(_transactions.map((t) => t.toJson()).toList()));
     await prefs.setString('goals', jsonEncode(_goals.map((g) => g.toJson()).toList()));
+    await prefs.setString('budget_categories', jsonEncode(_budgetCategories.map((c) => c.toJson()).toList()));
     await prefs.setString('user_profile', jsonEncode(_userProfile.toJson()));
     await prefs.setString('theme_mode', _themeMode.name);
   }
@@ -152,7 +161,9 @@ class FinanceProvider extends ChangeNotifier {
   }
 
   double get budgetRemaining => monthlyBudget - monthlyExpense;
-  double get budgetUsedPercent => (monthlyExpense / monthlyBudget).clamp(0.0, 1.0);
+  // При бюджете 0 деление дало бы NaN и падение на .round(), поэтому возвращаем 0
+  double get budgetUsedPercent =>
+      monthlyBudget > 0 ? (monthlyExpense / monthlyBudget).clamp(0.0, 1.0) : 0.0;
 
   double get forecastRemainingAtEndOfMonth {
     final now = DateTime.now();
@@ -183,6 +194,9 @@ class FinanceProvider extends ChangeNotifier {
 
   double get totalGoalsSaved =>
       _goals.fold(0, (sum, g) => sum + g.currentAmount);
+
+  // Свободные деньги: баланс минус то, что уже отложено в цели
+  double get availableBalance => max(0, totalBalance - totalGoalsSaved);
 
   int get historyPeriod => _historyPeriod;
 
@@ -259,7 +273,7 @@ class FinanceProvider extends ChangeNotifier {
 
     // Превышение лимитов по категориям
     for (final cat in _budgetCategories) {
-      final double actualSpent = getSpentForCategory(cat.category);
+      final double actualSpent = getSpentForBudgetCategory(cat);
 
       if (actualSpent > cat.monthlyLimit && cat.monthlyLimit > 0) {
         tips.add(FinancialTip(
@@ -357,7 +371,7 @@ class FinanceProvider extends ChangeNotifier {
   List<Map<String, dynamic>> get achievements {
     final txCount = _transactions.length;
     final hasOverBudget = _budgetCategories.any((c) {
-      final actualSpent = getSpentForCategory(c.category);
+      final actualSpent = getSpentForBudgetCategory(c);
       return c.monthlyLimit > 0 && actualSpent > c.monthlyLimit;
     });
     
@@ -423,56 +437,73 @@ class FinanceProvider extends ChangeNotifier {
   void addTransaction(Transaction transaction) {
     _transactions.insert(0, transaction);
     if (transaction.isExpense) {
-      final catIndex = _budgetCategories
-          .indexWhere((c) => c.category == transaction.category);
-      if (catIndex != -1) {
-        _budgetCategories[catIndex].spent += transaction.amount;
-      }
-
       _checkBudgetNotifications(transaction);
     }
     notifyListeners();
     _persist();
   }
 
-  void _checkBudgetNotifications(Transaction lastTx) {
-    if (!limitNotifications) return; // Если в настройках выключено — выходим
+  // Ключ отметки «уведомление уже было в этом месяце», например "2026-11:budget80"
+  String _alertKey(String name) {
+    final now = DateTime.now();
+    return '${now.year}-${now.month}:$name';
+  }
 
-    // 1. Проверка общего месячного бюджета (через твой геттер)
+  // Показывает уведомление не чаще одного раза в месяц для каждого ключа
+  void _notifyOncePerMonth({
+    required String name,
+    required int id,
+    required String title,
+    required String body,
+  }) {
+    final key = _alertKey(name);
+    if (_sentAlerts.contains(key)) return;
+    _sentAlerts.add(key);
+    SharedPreferences.getInstance()
+        .then((prefs) => prefs.setStringList('sent_alerts', _sentAlerts.toList()));
+    NotificationService.showInstantNotification(id: id, title: title, body: body);
+  }
+
+  void _checkBudgetNotifications(Transaction lastTx) {
+    if (!limitNotifications) return;
+
+    // Общий месячный бюджет
     final double usedPercent = budgetUsedPercent;
-    
     if (usedPercent >= 1.0) {
-      NotificationService.showInstantNotification(
+      _notifyOncePerMonth(
+        name: 'budget100',
         id: 2,
         title: _isRu ? 'Лимит превышен! 🚨' : 'Limit exceeded! 🚨',
-        body: _isRu 
-            ? 'Вы израсходовали 100% месячного бюджета.' 
+        body: _isRu
+            ? 'Вы израсходовали 100% месячного бюджета.'
             : 'You have spent 100% of your monthly budget.',
       );
     } else if (usedPercent >= 0.8) {
-      // Чтобы уведомление не спамило при каждой покупке после 80%, 
-      // можно добавить логику проверки, но для демо-версии и так отлично.
-      NotificationService.showInstantNotification(
+      _notifyOncePerMonth(
+        name: 'budget80',
         id: 3,
         title: _isRu ? 'Бюджет на исходе ⚠️' : 'Budget is running out ⚠️',
-        body: _isRu 
-            ? 'Потрачено уже 80% вашего лимита. Будьте осторожны!' 
+        body: _isRu
+            ? 'Потрачено уже 80% вашего лимита. Будьте осторожны!'
             : '80% of your budget is spent. Be careful!',
       );
     }
 
-    // 2. Дополнительно: проверка лимита конкретной категории
-    final category = _budgetCategories.firstWhere(
-      (c) => c.category == lastTx.category,
-      orElse: () => _budgetCategories[0],
-    );
+    // Лимит категории, в которую пришла трата
+    final index = _budgetCategories
+        .indexWhere((c) => !c.isCustom && c.category == lastTx.category);
+    if (index == -1) return;
+    final category = _budgetCategories[index];
 
-    if (category.spent > category.monthlyLimit && category.monthlyLimit > 0) {
-      NotificationService.showInstantNotification(
-        id: category.hashCode, // Уникальный ID для каждой категории
+    if (category.monthlyLimit > 0 &&
+        getSpentForBudgetCategory(category) > category.monthlyLimit) {
+      _notifyOncePerMonth(
+        name: 'cat_${category.category.name}',
+        // id от 1000 и выше не пересекается с 2, 3 и ежедневным 101
+        id: 1000 + category.category.index,
         title: _isRu ? 'Лимит категории превышен' : 'Category limit exceeded',
-        body: _isRu 
-            ? 'В категории "${category.title}" превышен лимит!' 
+        body: _isRu
+            ? 'В категории "${category.title}" превышен лимит!'
             : 'Limit for "${category.title}" has been exceeded!',
       );
     }
@@ -482,16 +513,6 @@ class FinanceProvider extends ChangeNotifier {
     final index = _transactions.indexWhere((t) => t.id == transactionId);
   
     if (index != -1) {
-      final transaction = _transactions[index];
-
-      if (transaction.isExpense) {
-        final catIndex = _budgetCategories
-            .indexWhere((c) => c.category == transaction.category);
-        if (catIndex != -1) {
-          _budgetCategories[catIndex].spent -= transaction.amount;
-        }
-      }
-
       _transactions.removeAt(index);
 
       notifyListeners();
@@ -501,8 +522,8 @@ class FinanceProvider extends ChangeNotifier {
 }
 
   String? contributeToGoal(String goalId, double amount) {
-    if (amount > totalBalance) {
-      return _isRu ? 'Недостаточно средств на балансе' : 'Insufficient balance';
+    if (amount > availableBalance) {
+      return _isRu ? 'Недостаточно свободных средств' : 'Insufficient available funds';
     }
     final index = _goals.indexWhere((g) => g.id == goalId);
     if (index != -1) {
@@ -595,49 +616,43 @@ double convertToBase(double amount){
       DateTime.now().millisecondsSinceEpoch.toString();
   
   void updateCategoryLimit(BudgetCategory category, double newLimit) {
-    // 1. Находим индекс нужной категории в списке
-    final index = _budgetCategories.indexOf(category);
-    if (index != -1) {
-      // 2. Создаем новую категорию с обновленным лимитом (если модель immutabe)
-      // categories[index] = category.copyWith(limit: newLimit);
-
-      // Или, если модель mutable, просто меняем лимит
-
-    _budgetCategories[index] = BudgetCategory(
-        category: category.category, // Копируем старое
-        monthlyLimit: newLimit, // Устанавливаем новое
-        spent: category.spent, // Копируем старое
-      );
-    
-
-      // 3. Уведомляем слушателей (профиль перерисуется с новым лимитом)
-      notifyListeners();
-    }
+    // Меняем лимит на месте, чтобы не потерять название и эмодзи своей категории
+    if (!_budgetCategories.contains(category)) return;
+    category.monthlyLimit = newLimit;
+    notifyListeners();
+    _persist();
   }
 
   void addBudgetCategory(String title, String emoji) {
     final newCat = BudgetCategory(
       category: TransactionCategory.other,
       monthlyLimit: 1000,
-      spent: 0,
       customTitle: title,
       customEmoji: emoji,
     );
     _budgetCategories.add(newCat);
     notifyListeners();
+    _persist();
   }
 
   void removeBudgetCategory(BudgetCategory cat) {
     _budgetCategories.remove(cat);
     notifyListeners();
+    _persist();
   }
 
+  // Расходы по категории за текущий месяц: лимиты месячные
   double getSpentForCategory(TransactionCategory category){
-    return _transactions
-    .where((t) => 
-      t.type == TransactionType.expense && 
-      t.category == category)
-      .fold(0.0, (sum, t) => sum + t.amount);
+    return currentMonthTransactions
+        .where((t) => t.isExpense && t.category == category)
+        .fold(0.0, (sum, t) => sum + t.amount);
+  }
+
+  // Расходы по лимиту. Свои категории пока не связаны с транзакциями,
+  // поэтому для них 0, а не траты из «Прочего»
+  double getSpentForBudgetCategory(BudgetCategory cat) {
+    if (cat.isCustom) return 0;
+    return getSpentForCategory(cat.category);
   }
 
   void setThemeMode(ThemeMode mode) {
@@ -653,46 +668,44 @@ double convertToBase(double amount){
     notifyListeners();
   }
 
-  Future<void> sendPromoEmail(String email, String name, double monthlyBudget, String university, String avatarInitials) async {
-  
-  if (email.isEmpty) return;
+  // Отправляет промо-письмо через EmailJS. Возвращает true, если сервер принял письмо.
+  // В письмо уходят только имя и почта: бюджет и вуз для рекламы не нужны.
+  // Ключи EmailJS публичные по задумке сервиса; чтобы их спрятать, нужен свой сервер.
+  Future<bool> sendPromoEmail(String email, String name) async {
+    if (email.isEmpty) return false;
 
-  final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
+    final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
 
-  _isEmailSending = true;
-  notifyListeners();
-
-  try {
-    final response = await http.post(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: json.encode({
-        'service_id': 'service_9cwn6l9',
-        'template_id': 'template_f57lcok',
-        'user_id': 'kOYr-Z7dj9JnOxvEu',
-        'template_params': {
-          'name': name,
-          'email': email,
-          'promo_code': 'STUDENT2026',
-          'message': monthlyBudget.toString(),
-          'DataTime': DateTime.now().toString(),
-          'university': university,
-          'AI': avatarInitials,
-        },
-      }),
-    );
-
-    if (response.statusCode == 200) {
-      print('Письмо успешно отправлено!');
-    } else {
-      print('Ошибка: ${response.body}');
-    }
-  } catch (e) {
-    print('Ошибка сети: $e');
-  } finally {
-    _isEmailSending = false;
+    _isEmailSending = true;
     notifyListeners();
+
+    try {
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'service_id': 'service_9cwn6l9',
+          'template_id': 'template_f57lcok',
+          'user_id': 'kOYr-Z7dj9JnOxvEu',
+          'template_params': {
+            'name': name,
+            'email': email,
+            'promo_code': 'STUDENT2026',
+            'DataTime': DateTime.now().toString(),
+          },
+        }),
+      );
+      if (response.statusCode != 200) {
+        debugPrint('EmailJS ответил ошибкой: ${response.statusCode} ${response.body}');
+      }
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Ошибка сети при отправке письма: $e');
+      return false;
+    } finally {
+      _isEmailSending = false;
+      notifyListeners();
+    }
   }
-}
 
 }

@@ -311,7 +311,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     curve: Curves.easeInOut,
                     child: Column(
                       children: visibleCats.map((cat) {
-                        final isOver = provider.getSpentForCategory(cat.category) > cat.monthlyLimit;
+                        final spent = provider.getSpentForBudgetCategory(cat);
+                        final isOver = cat.monthlyLimit > 0 && spent > cat.monthlyLimit;
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 14),
                           child: Column(
@@ -322,7 +323,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(child: Text(cat.customTitle ?? l10n.categoryTitle(cat.category), style: AppTextStyles.bodyMedium.copyWith(color: textColor))),
                                   Text(
-                                    '${provider.convert(provider.getSpentForCategory(cat.category)).toStringAsFixed(0)} / ${provider.convert(cat.monthlyLimit).toStringAsFixed(0)} ${provider.currencySymbol}',
+                                    '${provider.convert(spent).toStringAsFixed(0)} /${provider.convert(cat.monthlyLimit).toStringAsFixed(0)} ${provider.currencySymbol}',
                                     style: AppTextStyles.bodySmall.copyWith(
                                       color: isOver ? AppColors.expense : textColor,
                                       fontWeight: isOver ? FontWeight.w600 : FontWeight.w400,
@@ -334,7 +335,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(4),
                                 child: LinearProgressIndicator(
-                                  value: (provider.getSpentForCategory(cat.category) / cat.monthlyLimit).clamp(0.0, 1.0),
+                                  value: cat.getProgressWithActual(spent),
                                   minHeight: 5,
                                   backgroundColor: isDark ? const Color(0xFF2C2C2C) : AppColors.border,
                                   valueColor: AlwaysStoppedAnimation<Color>(
@@ -346,7 +347,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 Align(
                                   alignment: Alignment.centerRight,
                                   child: Text(
-                                    '${l10n.overBudgetBy} ${provider.convert(cat.spent - cat.monthlyLimit).toStringAsFixed(0)} ${provider.currencySymbol}',
+                                    '${l10n.overBudgetBy} ${provider.convert(spent - cat.monthlyLimit).toStringAsFixed(0)} ${provider.currencySymbol}',
                                     style: AppTextStyles.bodySmall.copyWith(color: AppColors.expense),
                                   ),
                                 ),

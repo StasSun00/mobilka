@@ -227,15 +227,21 @@ class ProfileSettingsScreen extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryYellow)
                 )
               : const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: isSending ? null : () {
+            onTap: isSending ? null : () async {
               if (provider.marketingEmail){
-                provider.sendPromoEmail(profile.email, '${profile.firstName} ${profile.lastName}', profile.monthlyBudget, profile.university, profile.avatarInitials);
+                // Берём messenger до await, чтобы не обращаться к context после асинхронной паузы
+                final messenger = ScaffoldMessenger.of(context);
+                final sent = await provider.sendPromoEmail(
+                  profile.email,
+                  '${profile.firstName} ${profile.lastName}',
+                );
 
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Text('Рекламное письмо отправлено на вашу почту!'),
-                  backgroundColor: Colors.green,
-                  ),
-                  );
+                messenger.showSnackBar(SnackBar(
+                  content: Text(sent
+                      ? 'Рекламное письмо отправлено на вашу почту!'
+                      : 'Не удалось отправить письмо. Проверьте интернет и почту в профиле'),
+                  backgroundColor: sent ? Colors.green : Colors.red,
+                ));
               }else{
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
