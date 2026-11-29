@@ -2,13 +2,34 @@ import 'dart:math';
 
 enum GoalStatus { active, completed, paused }
 
+// Один взнос в цель. История взносов нужна для недельного плана и заданий.
+class GoalContribution {
+  final String goalId;
+  final double amount;
+  final DateTime date;
+
+  const GoalContribution({required this.goalId, required this.amount, required this.date});
+
+  Map<String, dynamic> toJson() => {
+        'goalId': goalId,
+        'amount': amount,
+        'date': date.toIso8601String(),
+      };
+
+  factory GoalContribution.fromJson(Map<String, dynamic> json) => GoalContribution(
+        goalId: json['goalId'] as String,
+        amount: (json['amount'] as num).toDouble(),
+        date: DateTime.parse(json['date'] as String),
+      );
+}
+
 class Goal {
   final String id;
   String title;
   String emoji;
   final double targetAmount;
   double currentAmount;
-  final DateTime targetDate;
+  DateTime targetDate; // можно перенести, если план нереалистичен
   GoalStatus status;
 
   Goal({
@@ -31,6 +52,10 @@ class Goal {
   }
 
   double get recommendedMonthlySaving => remaining / monthsLeft;
+
+  // Недельный план: сколько недель до срока и сколько откладывать каждую неделю
+  int get weeksLeft => max(1, (targetDate.difference(DateTime.now()).inDays / 7).ceil());
+  double get weeklyAmount => remaining / weeksLeft;
 
   Map<String, dynamic> toJson() => {
         'id': id,

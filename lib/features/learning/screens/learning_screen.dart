@@ -5,6 +5,9 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../data/learning/lessons_data.dart';
 import '../../../data/models/lesson.dart';
 import '../../../providers/finance_provider.dart';
+import '../../../data/learning/challenges_data.dart';
+import '../../../data/models/challenge.dart';
+import '../widgets/challenge_tile.dart';
 import 'lesson_screen.dart';
 
 // Вкладка «Учёба»: прогресс обучения и список уроков
@@ -19,6 +22,14 @@ class LearningScreen extends StatelessWidget {
     final total = LessonsData.all.length;
     final passed = provider.passedLessonsCount;
 
+    // Задания: сначала активные, потом доступные, в конце выполненные
+    int rank(Challenge c) => provider.isChallengeActive(c.id)
+        ? 0
+        : provider.isChallengeCompleted(c.id)
+            ? 2
+            : 1;
+    final challenges = [...ChallengesData.all]..sort((a, b) => rank(a).compareTo(rank(b)));
+
     return Scaffold(
       appBar: AppBar(
         title: Text('Учёба', style: AppTextStyles.appBarTitle.copyWith(color: textColor)),
@@ -27,7 +38,12 @@ class LearningScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _ProgressHeader(xp: provider.learningXp, passed: passed, total: total),
+            _ProgressHeader(
+              xp: provider.totalXp,
+              passed: passed,
+              total: total,
+              challengesDone: provider.completedChallengesCount,
+            ),
             const SizedBox(height: 20),
             Text('Уроки', style: AppTextStyles.h3.copyWith(color: textColor)),
             const SizedBox(height: 12),
@@ -38,6 +54,19 @@ class LearningScreen extends StatelessWidget {
                     score: provider.lessonScore(lesson.id),
                     passed: provider.isLessonPassed(lesson),
                   ),
+                )),
+            const SizedBox(height: 20),
+            Text('Задания', style: AppTextStyles.h3.copyWith(color: textColor)),
+            const SizedBox(height: 4),
+            Text(
+              'Маленькие шаги, которые закрепляют привычки. Прогресс считается по операциям, '
+              'которые ты добавляешь сам.',
+              style: AppTextStyles.bodySmall.copyWith(color: isDark ? Colors.white54 : AppColors.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            ...challenges.map((c) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: ChallengeTile(challenge: c),
                 )),
           ],
         ),
@@ -50,8 +79,14 @@ class _ProgressHeader extends StatelessWidget {
   final int xp;
   final int passed;
   final int total;
+  final int challengesDone;
 
-  const _ProgressHeader({required this.xp, required this.passed, required this.total});
+  const _ProgressHeader({
+    required this.xp,
+    required this.passed,
+    required this.total,
+    required this.challengesDone,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +111,7 @@ class _ProgressHeader extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Пройдено уроков: $passed из $total',
+            'Пройдено уроков: $passed из $total · выполнено заданий: $challengesDone',
             style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnYellow),
           ),
           const SizedBox(height: 10),
@@ -91,7 +126,7 @@ class _ProgressHeader extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'За каждый правильный ответ в тесте — ${Lesson.xpPerCorrect} XP',
+            'XP дают правильные ответы в тестах (${Lesson.xpPerCorrect} за каждый) и выполненные задания',
             style: AppTextStyles.bodySmall.copyWith(color: AppColors.textOnYellow.withValues(alpha: 0.7)),
           ),
         ],

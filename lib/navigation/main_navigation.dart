@@ -20,6 +20,7 @@ class _MainNavigationState extends State<MainNavigation> {
   // Порядок вкладок: Главная, Операции, Цели, Учёба, Профиль
   static const _tabTransactions = 1;
   static const _tabGoals = 2;
+  static const _tabLearning = 3;
   static const _tabProfile = 4;
 
   int _currentIndex = 0;
@@ -40,6 +41,7 @@ class _MainNavigationState extends State<MainNavigation> {
           onGoToGoals: () => _onTabChanged(_tabGoals),
           onGoToAnalytics: _openAnalytics,
           onGoToProfile: () => _onTabChanged(_tabProfile),
+          onGoToLearning: () => _onTabChanged(_tabLearning),
         ),
         const TransactionsScreen(),
         const GoalsScreen(),

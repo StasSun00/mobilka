@@ -353,7 +353,11 @@ class AppLocalizations {
   String get recordReminderSubTitle => _isRu ? 'Ежедневно в 21:00' : 'Daily at 9:00PM';
   String get budgetLimits => _isRu ? 'Лимиты бюджета' : 'Budget limits';
   String get budgetLimitsSubTitle => _isRu ? 'При приближении к концу лимита' : 'When approaching the limit';
-  String get promoEmailing => _isRu ? 'Рекламные рассылки' : 'Promotional emailing';
+  String get disclaimer => _isRu
+      ? 'Учебная модель. Все операции и профили вымышленные, реальные данные клиентов не используются. '
+        'Приложение не является финансовой консультацией и не рекомендует ценные бумаги, кредиты и другие финансовые продукты.'
+      : 'Educational model. All transactions and profiles are fictional; no real customer data is used. '
+        'This is not financial advice and does not recommend securities, loans or other financial products.';
 
   String currencyName(String code) {
     if (_isRu) {

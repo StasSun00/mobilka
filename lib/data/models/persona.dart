@@ -29,16 +29,16 @@ extension PersonaInfo on Persona {
     switch (this) {
       case Persona.college:
         return isRu
-            ? '16 лет, живёт с родителями, карманные деньги ~5 000 ₽ в месяц'
-            : '16 y.o., lives with parents, ~5,000 ₽ pocket money a month';
+            ? '16 лет, живёт с родителями, карманные деньги ~5 500 ₽ в месяц'
+            : '16 y.o., lives with parents, ~5,500 ₽ pocket money a month';
       case Persona.student:
         return isRu
-            ? 'Живёт в общежитии, стипендия и помощь родителей ~14 000 ₽'
-            : 'Lives in a dorm, scholarship and parents’ help ~14,000 ₽';
+            ? 'Живёт в общежитии, стипендия и помощь родителей ~17 000 ₽'
+            : 'Lives in a dorm, scholarship and parents’ help ~17,000 ₽';
       case Persona.workingStudent:
         return isRu
-            ? 'Снимает комнату, работает бариста, доход ~30 000 ₽'
-            : 'Rents a room, works as a barista, income ~30,000 ₽';
+            ? 'Снимает комнату, работает бариста, доход ~33 000 ₽'
+            : 'Rents a room, works as a barista, income ~33,000 ₽';
     }
   }
 }

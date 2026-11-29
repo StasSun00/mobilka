@@ -12,12 +12,14 @@ import '../widgets/recent_transactions_list.dart';
 import '../../transactions/widgets/add_transaction_sheet.dart';
 import '../widgets/recommendations_list.dart';
 import '../../assistant/widgets/assistant_entry_card.dart';
+import '../widgets/active_challenges_card.dart';
 
 class HomeScreen extends StatelessWidget {
   final VoidCallback? onGoToTransactions;
   final VoidCallback? onGoToGoals;
   final VoidCallback? onGoToAnalytics;
   final VoidCallback? onGoToProfile;
+  final VoidCallback? onGoToLearning;
 
   const HomeScreen({
     super.key,
@@ -25,6 +27,7 @@ class HomeScreen extends StatelessWidget {
     this.onGoToGoals,
     this.onGoToAnalytics,
     this.onGoToProfile,
+    this.onGoToLearning,
   });
 
   String _greeting(AppLocalizations l10n) {
@@ -135,19 +138,25 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
 
-              // Последние транзакции
-              RecentTransactionsList(
-                transactions: provider.recentTransactions,
-                onSeeAll: onGoToTransactions ?? () {},
-                currencySymbol: provider.currencySymbol,
-              ),
-              
+              // Подсказки навигатора — главное по кейсу, поэтому выше списка операций
               RecommendationsList(
                 tips: provider.recommendations,
                 onGoToGoals: onGoToGoals,
                 onGoToProfile: onGoToProfile,
                 onGoToAnalytics: onGoToAnalytics,
                 onGoToTransactions: onGoToTransactions,
+                onGoToLearning: onGoToLearning,
+              ),
+
+              // Активные задания
+              ActiveChallengesCard(onOpenAll: onGoToLearning),
+              const SizedBox(height: 24),
+
+              // Последние транзакции
+              RecentTransactionsList(
+                transactions: provider.recentTransactions,
+                onSeeAll: onGoToTransactions ?? () {},
+                currencySymbol: provider.currencySymbol,
               ),
 
                 const SizedBox(height: 16),

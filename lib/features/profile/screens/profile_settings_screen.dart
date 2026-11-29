@@ -19,7 +19,6 @@ class ProfileSettingsScreen extends StatelessWidget {
     final textColor = isDark ? Colors.white : AppColors.textPrimary;
     final secondaryColor = isDark ? Colors.white54 : AppColors.textSecondary;
     final headerColor = isDark ? Colors.white54 : const Color(0xFF6C6C70);
-    final isSending = provider.isEmailSending;
 
     final profile = provider.userProfile;
 
@@ -220,55 +219,7 @@ class ProfileSettingsScreen extends StatelessWidget {
                 secondaryColor: secondaryColor,
                 onChanged: (v) => provider.toggleLimitNotifications(v),
               ),
-              _Divider(),
-              _NotificationSwitchTile(
-                icon: Icons.alternate_email_rounded,
-                iconBg: const Color(0xFF34C759),
-                title: l10n.promoEmailing,
-                subtitle: profile.email,
-                value: provider.marketingEmail,
-                textColor: textColor,
-                secondaryColor: secondaryColor,
-                onChanged: (v) => provider.toggleMarketingEmail(v),
-              ),
             ],
-          ),
-
-          // Внутри ListView в настройках:
-          ListTile(
-            title: const Text('Получать спецпредложения'),
-            subtitle: const Text('Отправить тестовое рекламное письмо на почту'),
-            leading: const Icon(Icons.mail_outline, color: AppColors.primaryYellow),
-            trailing: isSending 
-              ? const SizedBox(
-                  width: 20, height: 20, 
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryYellow)
-                )
-              : const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: isSending ? null : () async {
-              if (provider.marketingEmail){
-                // Берём messenger до await, чтобы не обращаться к context после асинхронной паузы
-                final messenger = ScaffoldMessenger.of(context);
-                final sent = await provider.sendPromoEmail(
-                  profile.email,
-                  '${profile.firstName} ${profile.lastName}',
-                );
-
-                messenger.showSnackBar(SnackBar(
-                  content: Text(sent
-                      ? 'Рекламное письмо отправлено на вашу почту!'
-                      : 'Не удалось отправить письмо. Проверьте интернет и почту в профиле'),
-                  backgroundColor: sent ? Colors.green : Colors.red,
-                ));
-              }else{
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                  content: Text('Сначала включите «Маркетинговые рассылки» в настройках выше'),
-                  backgroundColor: Colors.orange,
-                  ),
-                );
-              }
-            },
           ),
 
           // ─── О ПРИЛОЖЕНИИ ─────────────────────────────────────
@@ -295,6 +246,15 @@ class ProfileSettingsScreen extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+              _Divider(),
+              // Дисклеймер: по условиям кейса это учебная модель на вымышленных данных
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Text(
+                  l10n.disclaimer,
+                  style: AppTextStyles.bodySmall.copyWith(color: secondaryColor, height: 1.4),
                 ),
               ),
             ],

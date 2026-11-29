@@ -6,6 +6,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/goal.dart';
 import '../../../providers/finance_provider.dart';
 import '../../../l10n/app_localizations.dart';
+import 'goal_plan_section.dart';
 
 class GoalDetailSheet extends StatelessWidget {
   final Goal goal;
@@ -308,7 +309,13 @@ class GoalDetailSheet extends StatelessWidget {
                     ),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
+
+                  // План накопления по неделям
+                  if (!isCompleted) ...[
+                    GoalPlanSection(goal: currentGoal),
+                    const SizedBox(height: 16),
+                  ],
 
                   // Зачем это нужно
                   _Section(

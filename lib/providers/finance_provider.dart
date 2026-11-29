@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:math';
-import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models/transaction.dart';
@@ -11,8 +10,11 @@ import '../data/models/financial_tip.dart';
 import '../data/models/persona.dart';
 import '../data/models/lesson.dart';
 import '../data/learning/lessons_data.dart';
+import '../data/learning/challenges_data.dart';
+import '../data/models/challenge.dart';
 import '../data/mock/mock_data.dart';
 import '../data/service/notification_service.dart';
+import '../data/service/tips_engine.dart';
 
 class FinanceProvider extends ChangeNotifier {
   late List<Transaction> _transactions;
@@ -31,13 +33,11 @@ class FinanceProvider extends ChangeNotifier {
 
   bool _dailyReminder = true;
   bool _limitNotifications = true;
-  bool _marketingEmail = false;
-  bool _isEmailSending = false;
   Set<String> _sentAlerts = {};
 
   // Версия формата демо-данных. При изменении все сохранённые данные сбрасываются
   // на свежие демо-данные профиля (старые моки были датированы 2025 годом).
-  static const _mockVersion = 2;
+  static const _mockVersion = 3;
   static const _demoPrefix = 'demo_';
 
   Persona _persona = Persona.student;
@@ -61,9 +61,129 @@ class FinanceProvider extends ChangeNotifier {
   Future<void> saveQuizResult(String lessonId, int correct) async {
     if (correct <= lessonScore(lessonId)) return;
     _lessonScores[lessonId] = correct;
+    _checkChallenges();
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('lesson_scores', jsonEncode(_lessonScores));
+  }
+
+  // ─── Игровые задания ───────────────────────────────────────────────────────
+
+  // Активные задания: id → когда начато. Выполненные хранятся отдельно и дают XP.
+  Map<String, DateTime> _activeChallenges = {};
+  Set<String> _completedChallenges = {};
+  List<GoalContribution> _contributions = [];
+
+  List<GoalContribution> get contributions => List.unmodifiable(_contributions);
+
+  bool isChallengeActive(String id) => _activeChallenges.containsKey(id);
+  bool isChallengeCompleted(String id) => _completedChallenges.contains(id);
+  int get completedChallengesCount => _completedChallenges.length;
+
+  List<Challenge> get activeChallenges =>
+      ChallengesData.all.where((c) => isChallengeActive(c.id)).toList();
+
+  int get challengesXp => ChallengesData.all
+      .where((c) => isChallengeCompleted(c.id))
+      .fold(0, (sum, c) => sum + c.xp);
+
+  // Весь опыт пользователя: тесты + задания
+  int get totalXp => learningXp + challengesXp;
+
+  // Операции, которые пользователь добавил сам (демо-операции в задания не засчитываются)
+  Iterable<Transaction> _userTransactionsSince(DateTime start) =>
+      _transactions.where((t) => !t.id.startsWith(_demoPrefix) && !t.date.isBefore(start));
+
+  ChallengeProgress challengeProgress(Challenge c) {
+    if (isChallengeCompleted(c.id)) {
+      return const ChallengeProgress(1, 1);
+    }
+    final start = _activeChallenges[c.id];
+    if (start == null) return ChallengeProgress(0, _challengeTarget(c));
+
+    switch (c.type) {
+      case ChallengeType.noCategory:
+        final broken = _userTransactionsSince(start).any((t) => t.isExpense && t.category == c.category);
+        final days = DateTime.now().difference(start).inDays.toDouble();
+        return ChallengeProgress(min(days, c.days.toDouble()), c.days.toDouble(), failed: broken);
+      case ChallengeType.logDays:
+        final dates = _userTransactionsSince(start)
+            .map((t) => DateTime(t.date.year, t.date.month, t.date.day))
+            .toSet();
+        return ChallengeProgress(dates.length.toDouble(), c.days.toDouble());
+      case ChallengeType.saveToGoal:
+        final saved = _contributions
+            .where((e) => !e.date.isBefore(start))
+            .fold(0.0, (s, e) => s + e.amount);
+        return ChallengeProgress(saved, c.amount);
+      case ChallengeType.passLesson:
+        final lesson = LessonsData.byId(c.lessonId ?? '');
+        return ChallengeProgress(lesson != null && isLessonPassed(lesson) ? 1 : 0, 1);
+    }
+  }
+
+  double _challengeTarget(Challenge c) {
+    switch (c.type) {
+      case ChallengeType.noCategory:
+      case ChallengeType.logDays:
+        return c.days.toDouble();
+      case ChallengeType.saveToGoal:
+        return c.amount;
+      case ChallengeType.passLesson:
+        return 1;
+    }
+  }
+
+  // Начать (или начать заново после срыва) задание
+  void acceptChallenge(String id) {
+    if (isChallengeCompleted(id)) return;
+    _activeChallenges[id] = DateTime.now();
+    _checkChallenges();
+    notifyListeners();
+    _persistChallenges();
+  }
+
+  void abandonChallenge(String id) {
+    _activeChallenges.remove(id);
+    notifyListeners();
+    _persistChallenges();
+  }
+
+  // Переводит выполненные активные задания в завершённые
+  void _checkChallenges() {
+    final done = _activeChallenges.keys.where((id) {
+      final c = ChallengesData.byId(id);
+      return c != null && challengeProgress(c).done;
+    }).toList();
+    if (done.isEmpty) return;
+    for (final id in done) {
+      _activeChallenges.remove(id);
+      _completedChallenges.add(id);
+    }
+    _persistChallenges();
+  }
+
+  Future<void> _persistChallenges() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('active_challenges',
+        jsonEncode(_activeChallenges.map((k, v) => MapEntry(k, v.toIso8601String()))));
+    await prefs.setStringList('completed_challenges', _completedChallenges.toList());
+    await prefs.setString('goal_contributions', jsonEncode(_contributions.map((e) => e.toJson()).toList()));
+  }
+
+  void _loadChallenges(SharedPreferences prefs) {
+    final activeJson = prefs.getString('active_challenges');
+    if (activeJson != null) {
+      _activeChallenges = (jsonDecode(activeJson) as Map<String, dynamic>)
+          .map((k, v) => MapEntry(k, DateTime.parse(v as String)));
+    }
+    _completedChallenges = (prefs.getStringList('completed_challenges') ?? []).toSet();
+    final contributionsJson = prefs.getString('goal_contributions');
+    if (contributionsJson != null) {
+      _contributions = (jsonDecode(contributionsJson) as List)
+          .map((e) => GoalContribution.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
   }
 
   FinanceProvider() {
@@ -85,7 +205,6 @@ class FinanceProvider extends ChangeNotifier {
     
     _dailyReminder = prefs.getBool('daily_reminder') ?? true;
     _limitNotifications = prefs.getBool('limit_notifications') ?? true;
-    _marketingEmail = prefs.getBool('marketing_email') ?? false;
     _sentAlerts = (prefs.getStringList('sent_alerts') ?? []).toSet();
 
     final scoresJson = prefs.getString('lesson_scores');
@@ -93,6 +212,7 @@ class FinanceProvider extends ChangeNotifier {
       _lessonScores = (jsonDecode(scoresJson) as Map<String, dynamic>)
           .map((k, v) => MapEntry(k, (v as num).toInt()));
     }
+    _loadChallenges(prefs);
 
 
     final savedTheme = prefs.getString('theme_mode');
@@ -177,11 +297,6 @@ class FinanceProvider extends ChangeNotifier {
     await prefs.setBool('limit_notifications', value);
   }
 
-  Future<void> _persistNotificationSettingsMarket(bool value) async{
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('marketing_email', value);
-  }
-
   // --- Геттеры ---
   List<Transaction> get transactions => List.unmodifiable(_transactions);
   List<Goal> get goals => List.unmodifiable(_goals);
@@ -203,8 +318,6 @@ class FinanceProvider extends ChangeNotifier {
 
   bool get dailyReminder => _dailyReminder;
   bool get limitNotifications => _limitNotifications;
-  bool get marketingEmail => _marketingEmail;
-  bool get isEmailSending => _isEmailSending;
 
   double get monthlyBudget => _userProfile.monthlyBudget;
 
@@ -237,18 +350,41 @@ class FinanceProvider extends ChangeNotifier {
   double get budgetUsedPercent =>
       monthlyBudget > 0 ? (monthlyExpense / monthlyBudget).clamp(0.0, 1.0) : 0.0;
 
+  // Обязательные платежи раз в месяц: их нельзя «размазывать» по дням при прогнозе
+  static const _fixedCategories = {
+    TransactionCategory.housing,
+    TransactionCategory.subscriptions,
+    TransactionCategory.sport,
+  };
+
+  double _expenseInMonth(DateTime month, {required bool fixed}) => _transactions
+      .where((t) =>
+          t.isExpense &&
+          t.date.year == month.year &&
+          t.date.month == month.month &&
+          _fixedCategories.contains(t.category) == fixed)
+      .fold(0.0, (s, t) => s + t.amount);
+
+  // Остаток бюджета к концу месяца: повседневные траты продлеваются по среднему за день,
+  // а обязательные платежи учитываются один раз (те, что ещё не оплачены, — по прошлому месяцу)
   double get forecastRemainingAtEndOfMonth {
     final now = DateTime.now();
-    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
-    final daysPassed = max(1, now.day);
-    final daysLeft = daysInMonth - daysPassed;
-    final dailyAvgSpend = monthlyExpense / daysPassed;
-    return budgetRemaining - (dailyAvgSpend * daysLeft);
+    final daysLeft = DateTime(now.year, now.month + 1, 0).day - now.day;
+    final prev = DateTime(now.year, now.month - 1);
+    final fixedLeft = max(0.0, _expenseInMonth(prev, fixed: true) - _expenseInMonth(now, fixed: true));
+    return budgetRemaining - dailyAverageExpense * daysLeft - fixedLeft;
   }
 
+  // Средние повседневные траты в день (без аренды и подписок).
+  // В первую неделю месяца данных мало, поэтому берём среднее прошлого месяца.
   double get dailyAverageExpense {
-    final daysPassed = max(1, DateTime.now().day);
-    return monthlyExpense / daysPassed;
+    final now = DateTime.now();
+    if (now.day < 7) {
+      final prev = DateTime(now.year, now.month - 1);
+      final prevVariable = _expenseInMonth(prev, fixed: false);
+      if (prevVariable > 0) return prevVariable / DateTime(prev.year, prev.month + 1, 0).day;
+    }
+    return _expenseInMonth(now, fixed: false) / now.day;
   }
 
   List<Transaction> get recentTransactions {
@@ -300,110 +436,19 @@ class FinanceProvider extends ChangeNotifier {
 
   List<FinancialTip> get recommendations => financialTips;
 
-  List<FinancialTip> get financialTips {
-    final tips = <FinancialTip>[];
+  // Лента подсказок строится в TipsEngine: наблюдение → маленький шаг → почему
+  List<FinancialTip> get financialTips => TipsEngine(this).build();
 
-    // Предупреждение: бюджет почти закончился
-    if (budgetUsedPercent > 0.9) {
-      final remaining = convert(budgetRemaining);
-      tips.add(FinancialTip(
-        icon: '⚠️',
-        title: _isRu ? 'Бюджет на исходе' : 'Budget running out',
-        detail: _isRu
-            ? 'Вы потратили ${(budgetUsedPercent * 100).round()}% месячного бюджета. '
-              'Осталось всего ${remaining.toStringAsFixed(0)} $currencySymbol — будьте осторожны с расходами до конца месяца.'
-            : 'You have spent ${(budgetUsedPercent * 100).round()}% of your monthly budget. '
-              'Only ${remaining.toStringAsFixed(0)} $currencySymbol left — be careful with spending until the end of the month.',
-        category: TipCategory.warning,
-        actionLabel: _isRu ? 'Изменить лимиты' : 'Edit limits',
-        actionRoute: 'profile',
-      ));
-    } else if (budgetUsedPercent > 0.7) {
-      tips.add(FinancialTip(
-        icon: '⚠️',
-        title: _isRu ? 'Бюджет заканчивается' : 'Budget is ending',
-        detail: _isRu
-            ? 'Потрачено ${(budgetUsedPercent * 100).round()}% месячного бюджета. Планируйте расходы до конца месяца.'
-            : 'Spent ${(budgetUsedPercent * 100).round()}% of monthly budget. Plan your expenses until the end of the month.',
-        category: TipCategory.warning,
-        actionLabel: _isRu ? 'Изменить лимиты' : 'Edit limits',
-        actionRoute: 'profile',
-      ));
-    }
-
-    // Прогноз
-    if (forecastRemainingAtEndOfMonth < 0) {
-      tips.add(FinancialTip(
-        icon: '🔴',
-        title: _isRu ? 'Прогноз: превышение бюджета' : 'Forecast: budget overrun',
-        detail: _isRu
-            ? 'При текущем темпе трат вы превысите бюджет на ${convert(-forecastRemainingAtEndOfMonth).toStringAsFixed(0)} $currencySymbol к концу месяца.'
-            : 'At the current spending rate you will exceed the budget by ${convert(-forecastRemainingAtEndOfMonth).toStringAsFixed(0)} $currencySymbol by end of month.',
-        category: TipCategory.warning,
-      ));
-    }
-
-    // Превышение лимитов по категориям
-    for (final cat in _budgetCategories) {
-      final double actualSpent = getSpentForBudgetCategory(cat);
-
-      if (actualSpent > cat.monthlyLimit && cat.monthlyLimit > 0) {
-        tips.add(FinancialTip(
-          icon: '🔴',
-          title: _isRu ? 'Превышен лимит: ${cat.title}' : 'Limit exceeded: ${cat.title}',
-          detail: _isRu
-              ? 'Вы превысили лимит категории "${cat.title}" на ${convert(actualSpent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
-                '(потрачено ${convert(actualSpent).toStringAsFixed(0)} $currencySymbol из ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
-                'Рекомендуем пересмотреть лимит или сократить траты в этой категории.'
-              : 'You exceeded the "${cat.title}" category limit by ${convert(actualSpent - cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol '
-                '(spent ${convert(actualSpent).toStringAsFixed(0)} $currencySymbol of ${convert(cat.monthlyLimit).toStringAsFixed(0)} $currencySymbol). '
-                'Consider revising the limit or reducing spending in this category.',
-          category: TipCategory.warning,
-          actionLabel: _isRu ? 'Изменить лимит' : 'Edit limit',
-          actionRoute: 'profile',
-        ));
-      }
-    }
-
-    // Советы по целям
-    for (final goal in _goals.where((g) => !g.isCompleted)) {
-      final percent = (goal.progressPercent * 100).round();
-      tips.add(FinancialTip(
-        icon: '🎯',
-        title: '${goal.title}: $percent%',
-        detail: _isRu
-            ? 'Прогресс по цели: $percent%. Ещё ${convert(goal.remaining).toStringAsFixed(0)} $currencySymbol до цели. '
-              'Рекомендуем откладывать ~${convert(goal.recommendedMonthlySaving).toStringAsFixed(0)} $currencySymbol/мес.'
-            : 'Goal progress: $percent%. ${convert(goal.remaining).toStringAsFixed(0)} $currencySymbol left to go. '
-              'We recommend saving ~${convert(goal.recommendedMonthlySaving).toStringAsFixed(0)} $currencySymbol/month.',
-        category: TipCategory.goal,
-        actionRoute: 'goals',
-      ));
-    }
-
-    // Итог недели
+  // Свободные деньги в неделю: доход минус расходы прошлого полного месяца.
+  // По ним проверяется, реалистичен ли недельный план цели.
+  double get freeMoneyPerWeek {
     final now = DateTime.now();
-    final weekStart = now.subtract(Duration(days: now.weekday - 1));
-    final weekExpense = _transactions
-        .where((t) => t.isExpense && t.date.isAfter(weekStart.subtract(const Duration(days: 1))))
-        .fold(0.0, (sum, t) => sum + t.amount);
-    if (weekExpense > 0) {
-      tips.add(FinancialTip(
-        icon: '📅',
-        title: _isRu
-            ? 'Итог недели: ${convert(weekExpense).toStringAsFixed(0)} $currencySymbol'
-            : 'Weekly total: ${convert(weekExpense).toStringAsFixed(0)} $currencySymbol',
-        detail: _isRu
-            ? 'За эту неделю вы потратили ${convert(weekExpense).toStringAsFixed(0)} $currencySymbol. '
-              'Средний расход в день: ${convert(dailyAverageExpense).toStringAsFixed(0)} $currencySymbol.'
-            : 'This week you spent ${convert(weekExpense).toStringAsFixed(0)} $currencySymbol. '
-              'Average daily expense: ${convert(dailyAverageExpense).toStringAsFixed(0)} $currencySymbol.',
-        category: TipCategory.info,
-        actionRoute: 'transactions',
-      ));
-    }
-
-    return tips;
+    final prev = DateTime(now.year, now.month - 1);
+    final txs = _transactions.where((t) => t.date.year == prev.year && t.date.month == prev.month);
+    final income = txs.where((t) => t.isIncome).fold(0.0, (s, t) => s + t.amount);
+    final expense = txs.where((t) => t.isExpense).fold(0.0, (s, t) => s + t.amount);
+    final weeksInMonth = DateTime(prev.year, prev.month + 1, 0).day / 7;
+    return max(0.0, income - expense) / weeksInMonth;
   }
 
   int get warningTipsCount =>
@@ -436,12 +481,12 @@ class FinanceProvider extends ChangeNotifier {
   }
 
   int _calcActivityScore() {
-    // 0–25 баллов: максимум при 50+ операциях
-    return ((_transactions.length / 50) * 25).round().clamp(0, 25);
+    // 0–25 баллов за обучение: максимум при 300 XP (тесты и задания).
+    // Раньше считалось по числу операций, но демо-данные всегда давали максимум.
+    return ((totalXp / 300) * 25).round().clamp(0, 25);
   }
 
   List<Map<String, dynamic>> get achievements {
-    final txCount = _transactions.length;
     final hasOverBudget = _budgetCategories.any((c) {
       final actualSpent = getSpentForBudgetCategory(c);
       return c.monthlyLimit > 0 && actualSpent > c.monthlyLimit;
@@ -468,12 +513,44 @@ class FinanceProvider extends ChangeNotifier {
         'unlocked': completedGoals > 0,
       },
       {
-        'icon': '📊',
-        'title': _isRu ? 'Активный пользователь' : 'Active user',
+        'icon': '🐷',
+        'title': _isRu ? 'Первый взнос' : 'First deposit',
         'description': _isRu
-            ? 'Добавь 50 или более операций.'
-            : 'Add 50 or more transactions.',
-        'unlocked': txCount >= 50,
+            ? 'Пополни любую цель накопления.'
+            : 'Add money to any savings goal.',
+        'unlocked': _contributions.isNotEmpty,
+      },
+      {
+        'icon': '📘',
+        'title': _isRu ? 'Первый урок' : 'First lesson',
+        'description': _isRu
+            ? 'Пройди любой урок во вкладке «Учёба» и сдай тест.'
+            : 'Pass any lesson in the Learning tab.',
+        'unlocked': passedLessonsCount >= 1,
+      },
+      {
+        'icon': '🎓',
+        'title': _isRu ? 'Отличник' : 'Top student',
+        'description': _isRu
+            ? 'Пройди все уроки.'
+            : 'Pass all lessons.',
+        'unlocked': passedLessonsCount == LessonsData.all.length,
+      },
+      {
+        'icon': '⚡',
+        'title': _isRu ? 'Испытатель' : 'Challenger',
+        'description': _isRu
+            ? 'Выполни первое игровое задание.'
+            : 'Complete your first challenge.',
+        'unlocked': completedChallengesCount >= 1,
+      },
+      {
+        'icon': '🔥',
+        'title': _isRu ? 'Мастер привычек' : 'Habit master',
+        'description': _isRu
+            ? 'Выполни 3 игровых задания.'
+            : 'Complete 3 challenges.',
+        'unlocked': completedChallengesCount >= 3,
       },
       {
         'icon': '💰',
@@ -511,6 +588,7 @@ class FinanceProvider extends ChangeNotifier {
     if (transaction.isExpense) {
       _checkBudgetNotifications(transaction);
     }
+    _checkChallenges();
     notifyListeners();
     _persist();
   }
@@ -606,6 +684,9 @@ class FinanceProvider extends ChangeNotifier {
     _applyBundle(MockData.forPersona(persona));
     _sentAlerts.clear();
     _deletedDemoIds.clear();
+    // Взносы и активные задания относятся к данным старого профиля; выполненные задания и XP остаются
+    _contributions.clear();
+    _activeChallenges.clear();
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
@@ -613,6 +694,7 @@ class FinanceProvider extends ChangeNotifier {
     await prefs.remove('sent_alerts');
     await prefs.remove('deleted_demo_ids');
     await _persist();
+    await _persistChallenges();
   }
 
   String? contributeToGoal(String goalId, double amount) {
@@ -621,15 +703,31 @@ class FinanceProvider extends ChangeNotifier {
     }
     final index = _goals.indexWhere((g) => g.id == goalId);
     if (index != -1) {
-      _goals[index].currentAmount =
-          min(_goals[index].targetAmount, _goals[index].currentAmount + amount);
-      if (_goals[index].isCompleted) {
-        _goals[index].status = GoalStatus.completed;
+      final goal = _goals[index];
+      // Взнос не больше остатка до цели
+      final added = min(goal.remaining, amount);
+      goal.currentAmount += added;
+      if (goal.isCompleted) {
+        goal.status = GoalStatus.completed;
       }
+      if (added > 0) {
+        _contributions.add(GoalContribution(goalId: goalId, amount: added, date: DateTime.now()));
+      }
+      _checkChallenges();
       notifyListeners();
       _persist();
+      _persistChallenges();
     }
     return null;
+  }
+
+  // Перенос срока цели, если недельный план не по силам
+  void updateGoalDeadline(String goalId, DateTime newDate) {
+    final index = _goals.indexWhere((g) => g.id == goalId);
+    if (index == -1) return;
+    _goals[index].targetDate = newDate;
+    notifyListeners();
+    _persist();
   }
 
   void setCurrency(String code) async {
@@ -681,13 +779,6 @@ double convertToBase(double amount){
     _persistNotificationSettingsLimit(value); 
   }
 
-  void toggleMarketingEmail(bool value) {
-    _marketingEmail = value;
-
-    notifyListeners();
-    _persistNotificationSettingsMarket(value);
-  }
-  
   void addGoal(Goal goal) {
     _goals.add(goal);
     notifyListeners();
@@ -760,46 +851,6 @@ double convertToBase(double amount){
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('locale', locale.languageCode);
     notifyListeners();
-  }
-
-  // Отправляет промо-письмо через EmailJS. Возвращает true, если сервер принял письмо.
-  // В письмо уходят только имя и почта: бюджет и вуз для рекламы не нужны.
-  // Ключи EmailJS публичные по задумке сервиса; чтобы их спрятать, нужен свой сервер.
-  Future<bool> sendPromoEmail(String email, String name) async {
-    if (email.isEmpty) return false;
-
-    final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
-
-    _isEmailSending = true;
-    notifyListeners();
-
-    try {
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          'service_id': 'service_9cwn6l9',
-          'template_id': 'template_f57lcok',
-          'user_id': 'kOYr-Z7dj9JnOxvEu',
-          'template_params': {
-            'name': name,
-            'email': email,
-            'promo_code': 'STUDENT2026',
-            'DataTime': DateTime.now().toString(),
-          },
-        }),
-      );
-      if (response.statusCode != 200) {
-        debugPrint('EmailJS ответил ошибкой: ${response.statusCode} ${response.body}');
-      }
-      return response.statusCode == 200;
-    } catch (e) {
-      debugPrint('Ошибка сети при отправке письма: $e');
-      return false;
-    } finally {
-      _isEmailSending = false;
-      notifyListeners();
-    }
   }
 
 }
