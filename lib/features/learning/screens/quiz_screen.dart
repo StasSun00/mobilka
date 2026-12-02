@@ -50,7 +50,6 @@ class _QuizScreenState extends State<QuizScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = context.palette.textPrimary;
 
     return Scaffold(
@@ -60,13 +59,13 @@ class _QuizScreenState extends State<QuizScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: _finished ? _buildResult(textColor) : _buildQuestion(isDark, textColor),
+          child: _finished ? _buildResult(textColor) : _buildQuestion(textColor),
         ),
       ),
     );
   }
 
-  Widget _buildQuestion(bool isDark, Color textColor) {
+  Widget _buildQuestion(Color textColor) {
     final q = _question;
     final secondaryColor = context.palette.textSecondary;
     final cardColor = context.palette.surface;
@@ -76,60 +75,67 @@ class _QuizScreenState extends State<QuizScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Вопрос ${_index + 1} из ${widget.lesson.quiz.length}',
-          style: AppTextStyles.bodySmall.copyWith(color: secondaryColor),
-        ),
-        const SizedBox(height: 8),
-        Text(q.question, style: AppTextStyles.h3.copyWith(color: textColor)),
-        const SizedBox(height: 20),
-        ...List.generate(q.options.length, (i) {
-          // После ответа подсвечиваем правильный вариант зелёным, ошибочный выбор — красным
-          Color bg = cardColor;
-          Color border = Colors.transparent;
-          if (answered && i == q.correctIndex) {
-            bg = AppColors.income.withValues(alpha: 0.15);
-            border = AppColors.income;
-          } else if (answered && i == _selected) {
-            bg = AppColors.expense.withValues(alpha: 0.12);
-            border = AppColors.expense;
-          }
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Material(
-              color: bg,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => _select(i),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: border, width: 1.5),
-                  ),
-                  child: Text(q.options[i], style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
-                ),
+        Expanded(
+          child: ListView(
+            key: ValueKey(_index),
+            children: [
+              Text(
+                'Вопрос ${_index + 1} из ${widget.lesson.quiz.length}',
+                style: AppTextStyles.bodySmall.copyWith(color: secondaryColor),
               ),
-            ),
-          );
-        }),
-        if (answered) ...[
-          const SizedBox(height: 6),
-          Text(
-            answeredCorrectly ? '✅ Верно!' : '❌ Не совсем',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: answeredCorrectly ? AppColors.income : AppColors.expense,
-              fontWeight: FontWeight.w700,
-            ),
+              const SizedBox(height: 8),
+              Text(q.question, style: AppTextStyles.h3.copyWith(color: textColor)),
+              const SizedBox(height: 20),
+              ...List.generate(q.options.length, (i) {
+                // После ответа подсвечиваем правильный вариант зелёным, ошибочный выбор — красным
+                Color bg = cardColor;
+                Color border = Colors.transparent;
+                if (answered && i == q.correctIndex) {
+                  bg = AppColors.income.withValues(alpha: 0.15);
+                  border = AppColors.income;
+                } else if (answered && i == _selected) {
+                  bg = AppColors.expense.withValues(alpha: 0.12);
+                  border = AppColors.expense;
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => _select(i),
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: border, width: 1.5),
+                        ),
+                        child: Text(q.options[i], style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              if (answered) ...[
+                const SizedBox(height: 6),
+                Text(
+                  answeredCorrectly ? '✅ Верно!' : '❌ Не совсем',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: answeredCorrectly ? AppColors.income : AppColors.expense,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(q.explanation, style: AppTextStyles.bodyMedium.copyWith(color: textColor, height: 1.35)),
+              ],
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(q.explanation, style: AppTextStyles.bodyMedium.copyWith(color: textColor, height: 1.35)),
-        ],
-        const Spacer(),
-        if (answered)
-          SizedBox(
-            height: 52,
+        ),
+        if (answered) ...[
+          const SizedBox(height: 12),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
             child: ElevatedButton(
               onPressed: _next,
               style: ElevatedButton.styleFrom(
@@ -144,6 +150,7 @@ class _QuizScreenState extends State<QuizScreen> {
               ),
             ),
           ),
+        ],
       ],
     );
   }

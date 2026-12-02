@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../data/models/transaction.dart';
 
@@ -16,7 +17,7 @@ class AppLocalizations {
 
   // ─── Навигация ────────────────────────────────────────────────────────────
   String get navHome => _isRu ? 'Главная' : 'Home';
-  String get navTransactions => _isRu ? 'Транзакции' : 'Transactions';
+  String get navTransactions => transactionsTitle;
   String get navAnalytics => _isRu ? 'Аналитика' : 'Analytics';
   String get navGoals => _isRu ? 'Цели' : 'Goals';
   String get navLearning => _isRu ? 'Учёба' : 'Learning';
@@ -31,6 +32,7 @@ class AppLocalizations {
   String get hide => _isRu ? 'Скрыть' : 'Hide';
   String get noData => _isRu ? 'Нет данных' : 'No data';
   String get enterValidAmount => _isRu ? 'Введите корректную сумму' : 'Enter a valid amount';
+  String get enterPositiveAmount => _isRu ? 'Введите сумму больше нуля' : 'Enter an amount greater than zero';
 
   // ─── Главная ──────────────────────────────────────────────────────────────
   String get greetingNight => _isRu ? 'Доброй ночи' : 'Good night';
@@ -321,6 +323,11 @@ class AppLocalizations {
   String get sectionProfile => _isRu ? 'ПРОФИЛЬ' : 'PROFILE';
   String get sectionDemo => _isRu ? 'ДЕМО-ПРОФИЛЬ' : 'DEMO PROFILE';
   String get demoProfile => _isRu ? 'Профиль для демонстрации' : 'Demo profile';
+  String get demoProfileLabel => _isRu ? 'Демо-профиль' : 'Demo profile';
+  String get assistantTitle => _isRu ? 'Помощник' : 'Assistant';
+  String get minimizeAssistant => _isRu ? 'Свернуть чат' : 'Minimize chat';
+  String get sendMessage => _isRu ? 'Отправить сообщение' : 'Send message';
+  String get askAssistant => _isRu ? 'Спросить помощника' : 'Ask the assistant';
   String get switchPersonaTitle => _isRu ? 'Сменить профиль?' : 'Switch profile?';
   String get switchPersonaWarning => _isRu
       ? 'Операции, цели и лимиты заменятся на вымышленные данные выбранного профиля.'
@@ -350,7 +357,10 @@ class AppLocalizations {
   String get languageRussian => 'Русский';
   String get languageEnglish => 'English';
   String get recordReminder => _isRu ? 'Напоминание о необходимости обновления транзакций' : 'Reminder to update transactions';
-  String get recordReminderSubTitle => _isRu ? 'Ежедневно в 21:00' : 'Daily at 9:00PM';
+  String get recordReminderSubTitle => _isRu ? 'Ежедневно около 21:00' : 'Daily around 9:00 PM';
+  String get reminderUnavailable => _isRu
+      ? 'Не удалось включить напоминание. Проверьте разрешение на уведомления в настройках устройства.'
+      : 'Could not enable the reminder. Check notification permissions in your device settings.';
   String get budgetLimits => _isRu ? 'Лимиты бюджета' : 'Budget limits';
   String get budgetLimitsSubTitle => _isRu ? 'При приближении к концу лимита' : 'When approaching the limit';
   String get disclaimer => _isRu
@@ -442,7 +452,7 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   bool isSupported(Locale locale) => ['ru', 'en'].contains(locale.languageCode);
 
   @override
-  Future<AppLocalizations> load(Locale locale) async => AppLocalizations(locale);
+  Future<AppLocalizations> load(Locale locale) => SynchronousFuture(AppLocalizations(locale));
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

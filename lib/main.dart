@@ -7,7 +7,6 @@ import 'providers/finance_provider.dart';
 import 'navigation/main_navigation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
-import 'data/service/notification_service.dart';
 import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
 
@@ -21,13 +20,8 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // 3. Остальная инициализация сервисов
-  await NotificationService.init();
-
   final financeProvider = FinanceProvider();
   await financeProvider.init();
-
-  await NotificationService.scheduleDailyNotification(financeProvider.dailyReminder);
   
   await initializeDateFormatting('ru_RU', null);
   await initializeDateFormatting('en_US', null);
@@ -45,7 +39,8 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<FinanceProvider>();
+    final locale = context.select((FinanceProvider provider) => provider.locale);
+    final themeMode = context.select((FinanceProvider provider) => provider.themeMode);
 
     return MaterialApp(
       title: 'ДоЖитьДо',
@@ -60,13 +55,14 @@ class MyApp extends StatelessWidget {
         Locale('ru', 'RU'),
         Locale('en', 'US'),
       ],
-      locale: provider.locale,
+      locale: locale,
 
-      themeMode: provider.themeMode,
+      themeMode: themeMode,
       // Темы строятся из палитры AppPalette (lib/core/theme)
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeAnimationDuration: const Duration(milliseconds: 300),
+      themeAnimationDuration: const Duration(milliseconds: 220),
+      themeAnimationCurve: Curves.easeInOutCubic,
       home: const MainNavigation(),
     );
   }

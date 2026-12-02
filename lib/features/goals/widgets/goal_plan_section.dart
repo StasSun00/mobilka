@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/models/goal.dart';
 import '../../../providers/finance_provider.dart';
+import '../../analytics/screens/analytics_screen.dart';
 
 // Цель как выполнимый план: недельный взнос, шаги на ближайшие недели
 // и проверка, хватает ли на это свободных денег
@@ -17,9 +18,6 @@ class GoalPlanSection extends StatelessWidget {
 
   // Сколько шагов плана показывать
   static const _visibleWeeks = 4;
-
-  // Доля свободных денег, которую разумно откладывать, — чтобы оставался запас
-  static const _safeShare = 0.7;
 
   static DateTime _mondayOf(DateTime d) => DateTime(d.year, d.month, d.day - (d.weekday - 1));
 
@@ -45,11 +43,7 @@ class GoalPlanSection extends StatelessWidget {
         .fold(0.0, (s, c) => s + c.amount);
     final thisWeekDone = savedThisWeek >= weekly;
 
-    // Реальный срок: откладывать не больше 70% свободных денег в неделю
-    final safeWeekly = freeWeekly * _safeShare;
-    final realisticDate = safeWeekly > 0
-        ? DateTime.now().add(Duration(days: 7 * (goal.remaining / safeWeekly).ceil()))
-        : null;
+    final realisticDate = realistic ? null : goal.suggestedDeadline(freeWeekly);
 
     return Container(
       width: double.infinity,
@@ -159,9 +153,11 @@ class GoalPlanSection extends StatelessWidget {
                       child: Text('Перенести срок на ${DateFormat('LLLL yyyy', 'ru_RU').format(realisticDate)}'),
                     )
                   else
-                    Text(
-                      'Сейчас расходы не меньше доходов. Сначала освободи деньги — спроси помощника «как сэкономить».',
-                      style: AppTextStyles.bodySmall.copyWith(color: textColor),
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AnalyticsScreen()),
+                      ),
+                      child: const Text('Разобрать расходы'),
                     ),
                 ],
               ),

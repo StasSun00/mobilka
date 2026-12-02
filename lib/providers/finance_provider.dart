@@ -32,7 +32,8 @@ class FinanceProvider extends ChangeNotifier {
   Locale get locale => _locale;
   bool get _isRu => _locale.languageCode == 'ru';
 
-  bool _dailyReminder = true;
+  bool _dailyReminder = false;
+  bool _updatingDailyReminder = false;
   bool _limitNotifications = true;
   Set<String> _sentAlerts = {};
 
@@ -204,7 +205,7 @@ class FinanceProvider extends ChangeNotifier {
     _selectedCurrency = prefs.getString('selected_currency') ?? 'RUB';
     _locale = Locale(prefs.getString('locale') ?? 'ru');
     
-    _dailyReminder = prefs.getBool('daily_reminder') ?? true;
+    _dailyReminder = prefs.getBool('daily_reminder') ?? false;
     _limitNotifications = prefs.getBool('limit_notifications') ?? true;
     _sentAlerts = (prefs.getStringList('sent_alerts') ?? []).toSet();
 
@@ -285,7 +286,6 @@ class FinanceProvider extends ChangeNotifier {
     await prefs.setString('goals', jsonEncode(_goals.map((g) => g.toJson()).toList()));
     await prefs.setString('budget_categories', jsonEncode(_budgetCategories.map((c) => c.toJson()).toList()));
     await prefs.setString('user_profile', jsonEncode(_userProfile.toJson()));
-    await prefs.setString('theme_mode', _themeMode.name);
   }
 
   Future<void> _persistNotificationSettingsDaily(bool value) async{
@@ -771,12 +771,18 @@ double convertToBase(double amount){
   }
 }
 
-  void toggleDailyReminder(bool value) {
-    _dailyReminder = value;
-    NotificationService.scheduleDailyNotification(value);
-
-    notifyListeners(); 
-    _persistNotificationSettingsDaily(value); 
+  Future<bool> toggleDailyReminder(bool value) async {
+    if (_updatingDailyReminder || value == _dailyReminder) return true;
+    _updatingDailyReminder = true;
+    try {
+      if (!await NotificationService.scheduleDailyNotification(value)) return false;
+      await _persistNotificationSettingsDaily(value);
+      _dailyReminder = value;
+      notifyListeners();
+      return true;
+    } finally {
+      _updatingDailyReminder = false;
+    }
 
   }
 
@@ -848,17 +854,20 @@ double convertToBase(double amount){
     return getSpentForCategory(cat.category);
   }
 
-  void setThemeMode(ThemeMode mode) {
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (_themeMode == mode) return;
     _themeMode = mode;
     notifyListeners();
-    _persist();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('theme_mode', _themeMode.name);
   }
 
   Future<void> setLocale(Locale locale) async {
+    if (_locale == locale) return;
     _locale = locale;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('locale', locale.languageCode);
     notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('locale', _locale.languageCode);
   }
 
 }

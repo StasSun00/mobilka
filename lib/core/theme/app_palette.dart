@@ -48,7 +48,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     border: Color(0xFFE4E6EA),
     track: Color(0xFFE9EBEF),
     textPrimary: Color(0xFF16171A),
-    textSecondary: Color(0xFF7D828C),
+    textSecondary: Color(0xFF626975),
     textMuted: Color(0xFFB4B8BF),
     accent: Color(0xFFFFDD2D),
     onAccent: Color(0xFF16171A),

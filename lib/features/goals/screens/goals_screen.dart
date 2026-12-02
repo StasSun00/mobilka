@@ -75,29 +75,13 @@ class GoalsScreen extends StatelessWidget {
 
             const SizedBox(height: 8),
             // Добавить цель
-            GestureDetector(
-              onTap: () => _showAddGoalSheet(context),
-              child: TBankCard(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.add_rounded, color: textColor),
-                    const SizedBox(width: 8),
-                    Text(l10n.addGoal, style: AppTextStyles.bodyMedium.copyWith(color: textColor)),
-                  ],
-                ),
-              ),
+            ElevatedButton.icon(
+              onPressed: () => _showAddGoalSheet(context),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(l10n.addGoal),
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: "fab_goals",
-        onPressed: () => _showAddGoalSheet(context),
-        backgroundColor: AppColors.primaryYellow,
-        foregroundColor: AppColors.textOnYellow,
-        elevation: 0,
-        child: const Icon(Icons.add_rounded),
       ),
     );
   }
@@ -208,7 +192,7 @@ class _GoalCard extends StatelessWidget {
 
     final provider = context.watch<FinanceProvider>();
     final l10n = AppLocalizations.of(context);
-    final balance = provider.totalBalance;
+    final balance = provider.availableBalance;
     final percent = (goal.progressPercent * 100).round();
     final isCompleted = goal.isCompleted;
 

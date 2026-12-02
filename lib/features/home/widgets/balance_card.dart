@@ -26,7 +26,7 @@ class BalanceCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: BoxDecoration(
         color: AppColors.primaryYellow,
         borderRadius: BorderRadius.circular(20),
@@ -55,7 +55,7 @@ class BalanceCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           Row(
             children: [
               _StatChip(

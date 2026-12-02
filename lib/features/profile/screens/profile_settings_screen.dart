@@ -6,6 +6,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../providers/finance_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../data/models/persona.dart';
+import '../widgets/demo_profile_picker.dart';
 
 class ProfileSettingsScreen extends StatelessWidget {
   const ProfileSettingsScreen({super.key});
@@ -14,7 +15,6 @@ class ProfileSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<FinanceProvider>();
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = context.palette.background;
     final cardColor = context.palette.surface;
     final textColor = context.palette.textPrimary;
@@ -48,7 +48,7 @@ class ProfileSettingsScreen extends StatelessWidget {
                 subtitle: '${provider.persona.emoji} ${provider.persona.title(provider.locale.languageCode == 'ru')}',
                 textColor: textColor,
                 subtitleColor: secondaryColor,
-                onTap: () => _showPersonaDialog(context, provider, l10n),
+                onTap: () => showDemoProfilePicker(context, provider),
               ),
             ],
           ),
@@ -151,7 +151,6 @@ class ProfileSettingsScreen extends StatelessWidget {
             color: cardColor,
             children: [
               _ThemeToggleTile(
-                isDark: isDark,
                 themeMode: provider.themeMode,
                 textColor: textColor,
                 secondaryColor: secondaryColor,
@@ -207,7 +206,14 @@ class ProfileSettingsScreen extends StatelessWidget {
                 value: provider.dailyReminder, 
                 textColor: textColor,
                 secondaryColor: secondaryColor,
-                onChanged: (v) => provider.toggleDailyReminder(v),
+                onChanged: (v) async {
+                  final updated = await provider.toggleDailyReminder(v);
+                  if (!updated && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.reminderUnavailable)),
+                    );
+                  }
+                },
               ),
               _Divider(),
               _NotificationSwitchTile(
@@ -317,60 +323,6 @@ class ProfileSettingsScreen extends StatelessWidget {
     );
   }
 
-  // Выбор демо-профиля: список профилей, затем подтверждение замены данных
-  void _showPersonaDialog(BuildContext context, FinanceProvider provider, AppLocalizations l10n) {
-    final textColor = context.palette.textPrimary;
-    final secondaryColor = context.palette.textSecondary;
-    final isRu = provider.locale.languageCode == 'ru';
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: context.palette.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 12),
-            Text(l10n.demoProfile, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textColor)),
-            const Divider(),
-            ...Persona.values.map((p) => ListTile(
-              leading: Text(p.emoji, style: const TextStyle(fontSize: 26)),
-              title: Text(p.title(isRu), style: TextStyle(color: textColor)),
-              subtitle: Text(p.description(isRu), style: TextStyle(color: secondaryColor, fontSize: 12)),
-              trailing: provider.persona == p
-                  ? Icon(Icons.check, color: context.palette.accentText)
-                  : null,
-              onTap: () async {
-                Navigator.pop(sheetContext);
-                if (provider.persona == p) return;
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (dialogContext) => AlertDialog(
-                    title: Text(l10n.switchPersonaTitle),
-                    content: Text(l10n.switchPersonaWarning),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialogContext, false),
-                        child: Text(l10n.cancel),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialogContext, true),
-                        child: Text(l10n.switchAction),
-                      ),
-                    ],
-                  ),
-                );
-                if (confirmed == true) await provider.setPersona(p);
-              },
-            )),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _showYearDialog(BuildContext context, FinanceProvider provider, AppLocalizations l10n) {
     final textColor = context.palette.textPrimary;
     showModalBottomSheet(
@@ -441,7 +393,7 @@ class ProfileSettingsScreen extends StatelessWidget {
       context: context,
       backgroundColor: context.palette.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -454,9 +406,12 @@ class ProfileSettingsScreen extends StatelessWidget {
               trailing: provider.locale.languageCode == lang['code']
                   ? Icon(Icons.check, color: context.palette.accentText)
                   : null,
-              onTap: () {
-                provider.setLocale(Locale(lang['code']!));
-                Navigator.pop(context);
+              onTap: () async {
+                final locale = Locale(lang['code']!);
+                final sheet = ModalRoute.of(sheetContext)!;
+                Navigator.pop(sheetContext);
+                await sheet.completed;
+                if (context.mounted) await provider.setLocale(locale);
               },
             )),
           ],
@@ -469,14 +424,12 @@ class ProfileSettingsScreen extends StatelessWidget {
 // ─── Анимированный переключатель темы ────────────────────────────────────────
 
 class _ThemeToggleTile extends StatelessWidget {
-  final bool isDark;
   final ThemeMode themeMode;
   final Color textColor;
   final Color secondaryColor;
   final ValueChanged<bool> onChanged;
 
   const _ThemeToggleTile({
-    required this.isDark,
     required this.themeMode,
     required this.textColor,
     required this.secondaryColor,
@@ -486,7 +439,12 @@ class _ThemeToggleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final darkEnabled = themeMode == ThemeMode.dark;
+    final darkEnabled = themeMode == ThemeMode.dark ||
+        (themeMode == ThemeMode.system &&
+            MediaQuery.platformBrightnessOf(context) == Brightness.dark);
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -496,11 +454,7 @@ class _ThemeToggleTile extends StatelessWidget {
             width: 32,
             height: 32,
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 350),
-              transitionBuilder: (child, animation) => ScaleTransition(
-                scale: animation,
-                child: FadeTransition(opacity: animation, child: child),
-              ),
+              duration: duration,
               child: Container(
                 key: ValueKey(darkEnabled),
                 width: 32,
@@ -522,43 +476,20 @@ class _ThemeToggleTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero)
-                          .animate(animation),
-                      child: child,
-                    ),
-                  ),
-                  child: Align(
-                    key: ValueKey(darkEnabled),
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      darkEnabled ? l10n.darkTheme : l10n.lightTheme,
-                      style: AppTextStyles.bodyMedium.copyWith(color: textColor),
-                    ),
-                  ),
+                Text(
+                  darkEnabled ? l10n.darkTheme : l10n.lightTheme,
+                  style: AppTextStyles.bodyMedium.copyWith(color: textColor),
                 ),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
-                  child: Align(
-                    key: ValueKey('sub_$darkEnabled'),
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      darkEnabled ? l10n.darkThemeEnabled : l10n.lightThemeEnabled,
-                      style: AppTextStyles.bodySmall.copyWith(color: secondaryColor),
-                    ),
-                  ),
+                Text(
+                  darkEnabled ? l10n.darkThemeEnabled : l10n.lightThemeEnabled,
+                  style: AppTextStyles.bodySmall.copyWith(color: secondaryColor),
                 ),
               ],
             ),
           ),
           Switch(
             value: darkEnabled,
-            activeColor: AppColors.textOnYellow,
+            activeThumbColor: AppColors.textOnYellow,
             activeTrackColor: AppColors.primaryYellow,
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: Colors.grey.shade300,

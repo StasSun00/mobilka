@@ -27,37 +27,41 @@ class ForecastCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.read<FinanceProvider>();
     final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isPositive = forecast >= 0;
-    final forecastColor = isPositive ? AppColors.income : AppColors.expense;
+    final incomeText = isDark ? palette.income : const Color(0xFF087544);
+    final expenseText = isDark ? palette.expense : const Color(0xFFC52A2D);
+    final forecastColor = isPositive ? incomeText : expenseText;
     // Красный — только если бюджет уже исчерпан; до этого полоска жёлтая, как и статус «в норме»
     final progressColor = budgetUsedPercent >= 1.0 ? AppColors.expense : AppColors.primaryYellow;
 
     return TBankCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Icons.insights_rounded, size: 18, color: AppColors.textSecondary),
+              Icon(Icons.insights_rounded, size: 18, color: palette.textSecondary),
               const SizedBox(width: 6),
-              Text(l10n.forecastTitle, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+              Flexible(child: Text(l10n.forecastTitle, style: AppTextStyles.bodySmall.copyWith(color: palette.textSecondary))),
             ],
           ),
           const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
             children: [
               Text(
                 '${isPositive ? '+' : '−'}${provider.formatAmount(forecast.abs())} ${currencySymbol}',
                 style: AppTextStyles.h2.copyWith(color: forecastColor),
               ),
-              const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isPositive
-                      ? AppColors.income.withOpacity(0.1)
-                      : AppColors.expense.withOpacity(0.1),
+                  color: isPositive ? palette.incomeSoft : palette.expenseSoft,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -74,20 +78,22 @@ class ForecastCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             l10n.forecastAtCurrentRate,
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+            style: AppTextStyles.bodySmall.copyWith(color: palette.textSecondary),
           ),
           const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            runSpacing: 4,
             children: [
               Text(
                 '${l10n.forecastBudget}: ${provider.formatAmount(monthlyBudget)} $currencySymbol',
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodySmall.copyWith(color: palette.textSecondary),
               ),
               Text(
                 '${l10n.forecastRemaining}: ${provider.formatAmount(budgetRemaining)} $currencySymbol',
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: budgetUsedPercent >= 1.0 ? AppColors.expense : AppColors.textSecondary,
+                  color: budgetUsedPercent >= 1.0 ? expenseText : palette.textSecondary,
                   fontWeight: FontWeight.w600,
                 ),
               ),

@@ -5,21 +5,31 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tz;
 
 class NotificationService {
-  static final FlutterLocalNotificationsPlugin _notifications = FlutterLocalNotificationsPlugin();
+  static final FlutterLocalNotificationsPlugin _notifications =
+      FlutterLocalNotificationsPlugin();
 
-  static Future<void> init() async {
+  static final Future<void> _initialized = _initialize();
+
+  static Future<void> _initialize() async {
     tz.initializeTimeZones();
     // Берём часовой пояс устройства, чтобы напоминание приходило в 21:00 по местному времени
     try {
       final timezone = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(timezone.identifier));
     } catch (e) {
-      debugPrint('Не удалось определить часовой пояс устройства, используется UTC: $e');
+      debugPrint(
+        'Не удалось определить часовой пояс устройства, используется UTC: $e',
+      );
     }
 
     const AndroidInitializationSettings androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
-    const DarwinInitializationSettings iosSettings = DarwinInitializationSettings();
+    const DarwinInitializationSettings iosSettings =
+        DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        );
 
     const InitializationSettings settings = InitializationSettings(
       android: androidSettings,
@@ -27,14 +37,26 @@ class NotificationService {
     );
 
     await _notifications.initialize(settings);
-    
-    // Запрос разрешений для Android 13+
-    final androidPlugin = _notifications.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+  }
+
+  static Future<bool> _requestPermission() async {
+    final androidPlugin = _notifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (androidPlugin != null) {
-      await androidPlugin.requestNotificationsPermission();
-      await androidPlugin.requestExactAlarmsPermission();
+      return await androidPlugin.requestNotificationsPermission() ?? false;
     }
+    final iosPlugin = _notifications
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    return await iosPlugin?.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        ) ??
+        false;
   }
 
   // ТОТ САМЫЙ МЕТОД, КОТОРОГО НЕ ХВАТАЛО
@@ -43,75 +65,82 @@ class NotificationService {
     required String title,
     required String body,
   }) async {
-    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      'budget_alerts', // ID канала
-      'Уведомления о бюджете', // Имя канала
-      importance: Importance.max,
-      priority: Priority.high,
-    );
+    const AndroidNotificationDetails androidDetails =
+        AndroidNotificationDetails(
+          'budget_alerts', // ID канала
+          'Уведомления о бюджете', // Имя канала
+          importance: Importance.max,
+          priority: Priority.high,
+        );
 
     const NotificationDetails platformDetails = NotificationDetails(
       android: androidDetails,
       iOS: DarwinNotificationDetails(),
     );
 
-    await _notifications.show(id, title, body, platformDetails);
+    try {
+      await _initialized;
+      await _notifications.show(id, title, body, platformDetails);
+    } catch (e) {
+      debugPrint('Не удалось показать уведомление: $e');
+    }
   }
 
-  // Метод для ежедневного планирования
-  static Future<void> scheduleDailyNotification(bool enabled) async {
-  await _notifications.cancel(101); 
+  static Future<bool> scheduleDailyNotification(bool enabled) async {
+    try {
+      await _initialized;
+      if (!enabled) {
+        await _notifications.cancel(101);
+        return true;
+      }
+      if (!await _requestPermission()) return false;
 
-  if (!enabled) {
-    print("Уведомления отключены пользователем");
-    return;
-  }
-
-  try {
-    await _notifications.zonedSchedule(
-      101,
-      'Финансовый навигатор',
-      'Пора записать расходы!',
-      _nextInstanceOfNinePM(),
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'daily_reminder', // Поменяй ID канала (создаст новый с чистыми настройками)
-          'Напоминания',
-          importance: Importance.max, // Максимальная важность
-          priority: Priority.high,
-          ongoing: false, 
-          autoCancel: true,
-          showWhen: true,
-          category: AndroidNotificationCategory.reminder,
-          visibility: NotificationVisibility.public,
+      await _notifications.zonedSchedule(
+        101,
+        'ДоЖитьДо',
+        'Пора записать расходы!',
+        _nextInstanceOfNinePM(),
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'daily_reminder',
+            'Напоминания',
+            importance: Importance.max,
+            priority: Priority.high,
+            category: AndroidNotificationCategory.reminder,
+          ),
+          iOS: DarwinNotificationDetails(),
         ),
-        iOS: DarwinNotificationDetails(),
-      ),
-      // ИСПОЛЬЗУЕМ EXACT_ALLOW_WHILE_IDLE
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle, 
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
-    print("Уведомление успешно встало в очередь ОС");
-  } catch (e) {
-    print("ОШИБКА ПЛАНИРОВАНИЯ: $e");
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+      return true;
+    } catch (e) {
+      debugPrint('Не удалось настроить напоминание: $e');
+      return false;
+    }
   }
-}
 
   static tz.TZDateTime _nextInstanceOfNinePM() {
     final tz.TZDateTime now = tz.TZDateTime.now(tz.local);
-    tz.TZDateTime scheduledDate =
-        tz.TZDateTime(tz.local, now.year, now.month, now.day, 21);
-    
-    if (scheduledDate.isBefore(now)) {
-      scheduledDate = scheduledDate.add(const Duration(days: 1));
-    }
+    tz.TZDateTime scheduledDate = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      21,
+    );
 
-    print("--- DEBUG NOTIFICATIONS ---");
-    print("Device Time (now): $now");
-    print("Scheduled Time: $scheduledDate");
-    print("---------------------------");
+    if (scheduledDate.isBefore(now)) {
+      scheduledDate = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day + 1,
+        21,
+      );
+    }
 
     return scheduledDate;
   }

@@ -260,17 +260,22 @@ class TipsEngine {
       final weekly = goal.weeklyAmount;
       final percent = (goal.progressPercent * 100).round();
       if (weekly > freeWeekly) {
+        final canReschedule = goal.suggestedDeadline(freeWeekly) != null;
         tips.add(FinancialTip(
           icon: '🎯',
           title: '${goal.title}: план не по силам',
           detail: 'Чтобы успеть к сроку, нужно откладывать ${_m(weekly)} в неделю, '
               'а свободных денег у тебя около ${_m(max(0, freeWeekly))} в неделю.',
-          action: 'Открой цель и перенеси срок — приложение подскажет реальную дату.',
-          why: 'Нереалистичный план быстро бросают. Лучше копить дольше, но регулярно.',
+          action: canReschedule
+              ? 'Открой цель и перенеси срок — приложение подскажет реальную дату.'
+              : 'Посмотри в аналитике, на что уходит больше всего денег, и выбери одну трату, которую можно сократить.',
+          why: canReschedule
+              ? 'При более позднем сроке еженедельный взнос будет меньше.'
+              : 'В прошлом месяце расходы были не ниже доходов. Чтобы начать копить, нужен свободный остаток.',
           lessonId: LessonIds.cushion,
           category: TipCategory.warning,
-          actionLabel: 'К целям',
-          actionRoute: 'goals',
+          actionLabel: canReschedule ? 'К целям' : 'Разобрать расходы',
+          actionRoute: canReschedule ? 'goals' : 'analytics',
         ));
       } else {
         tips.add(FinancialTip(

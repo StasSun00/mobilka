@@ -7,8 +7,11 @@ import 'app_text_styles.dart';
 // Светлая и тёмная темы строятся одной функцией из палитры,
 // поэтому все компоненты в обеих темах устроены одинаково
 abstract final class AppTheme {
-  static ThemeData light() => _build(AppPalette.light, Brightness.light);
-  static ThemeData dark() => _build(AppPalette.dark, Brightness.dark);
+  static final _light = _build(AppPalette.light, Brightness.light);
+  static final _dark = _build(AppPalette.dark, Brightness.dark);
+
+  static ThemeData light() => _light;
+  static ThemeData dark() => _dark;
 
   static ThemeData _build(AppPalette p, Brightness brightness) {
     final isDark = brightness == Brightness.dark;

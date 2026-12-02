@@ -11,7 +11,8 @@ import '../../../providers/finance_provider.dart';
 import '../../learning/screens/lesson_screen.dart';
 
 class RecommendationsList extends StatelessWidget {
-  final List<FinancialTip> tips;
+  final Iterable<FinancialTip> tips;
+  final bool featured;
   final VoidCallback? onGoToGoals;
   final VoidCallback? onGoToProfile;
   final VoidCallback? onGoToAnalytics;
@@ -21,6 +22,7 @@ class RecommendationsList extends StatelessWidget {
   const RecommendationsList({
     super.key,
     required this.tips,
+    this.featured = false,
     this.onGoToGoals,
     this.onGoToProfile,
     this.onGoToAnalytics,
@@ -38,11 +40,14 @@ class RecommendationsList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 24),
-        Text(l10n.navigatorTips, style: AppTextStyles.h3.copyWith(color: textColor)),
-        const SizedBox(height: 12),
+        if (!featured) ...[
+          Text(l10n.navigatorTips, style: AppTextStyles.h3.copyWith(color: textColor)),
+          const SizedBox(height: 12),
+        ],
         ...tips.map((tip) => _TipCard(
+              key: ValueKey(tip.title),
               tip: tip,
+              featured: featured,
               onGoToGoals: onGoToGoals,
               onGoToProfile: onGoToProfile,
               onGoToAnalytics: onGoToAnalytics,
@@ -56,6 +61,7 @@ class RecommendationsList extends StatelessWidget {
 
 class _TipCard extends StatefulWidget {
   final FinancialTip tip;
+  final bool featured;
   final VoidCallback? onGoToGoals;
   final VoidCallback? onGoToProfile;
   final VoidCallback? onGoToAnalytics;
@@ -63,7 +69,9 @@ class _TipCard extends StatefulWidget {
   final VoidCallback? onGoToLearning;
 
   const _TipCard({
+    super.key,
     required this.tip,
+    required this.featured,
     this.onGoToGoals,
     this.onGoToProfile,
     this.onGoToAnalytics,
@@ -76,7 +84,7 @@ class _TipCard extends StatefulWidget {
 }
 
 class _TipCardState extends State<_TipCard> {
-  bool _expanded = false;
+  late bool _expanded = widget.featured;
   bool _whyShown = false;
 
   // Карточка всегда цвета поверхности; тип подсказки показывает мягкий кружок под иконкой
@@ -244,13 +252,14 @@ class _TipCardState extends State<_TipCard> {
                     Container(height: 1, color: _borderColor()),
                     const SizedBox(height: 10),
                     // Наблюдение по данным
-                    Text(
-                      widget.tip.detail,
-                      style: AppTextStyles.bodyMedium.copyWith(color: secondaryColor),
-                    ),
+                    if (!widget.featured)
+                      Text(
+                        widget.tip.detail,
+                        style: AppTextStyles.bodyMedium.copyWith(color: secondaryColor),
+                      ),
                     // Маленький шаг
                     if (widget.tip.action != null) ...[
-                      const SizedBox(height: 8),
+                      if (!widget.featured) const SizedBox(height: 8),
                       Text(
                         '👉 ${widget.tip.action}',
                         style: AppTextStyles.bodyMedium.copyWith(color: textColor, fontWeight: FontWeight.w600),
@@ -258,23 +267,24 @@ class _TipCardState extends State<_TipCard> {
                     ],
                     // Объяснение по кнопке «Почему?»
                     if (widget.tip.why != null) ...[
-                      const SizedBox(height: 4),
-                      GestureDetector(
-                        onTap: () => setState(() => _whyShown = !_whyShown),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Text(
-                            _whyShown ? 'Скрыть объяснение' : 'Почему?',
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: textColor,
-                              decoration: TextDecoration.underline,
-                            ),
+                      TextButton(
+                        onPressed: () => setState(() => _whyShown = !_whyShown),
+                        style: TextButton.styleFrom(
+                          foregroundColor: textColor,
+                          padding: EdgeInsets.zero,
+                          alignment: Alignment.centerLeft,
+                        ),
+                        child: Text(
+                          _whyShown ? 'Скрыть объяснение' : 'Почему?',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: textColor,
+                            decoration: TextDecoration.underline,
                           ),
                         ),
                       ),
                       if (_whyShown)
                         Text(
-                          widget.tip.why!,
+                          widget.featured ? '${widget.tip.detail}\n${widget.tip.why}' : widget.tip.why!,
                           style: AppTextStyles.bodyMedium.copyWith(color: secondaryColor, height: 1.35),
                         ),
                     ],

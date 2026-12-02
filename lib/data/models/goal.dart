@@ -54,8 +54,22 @@ class Goal {
   double get recommendedMonthlySaving => remaining / monthsLeft;
 
   // Недельный план: сколько недель до срока и сколько откладывать каждую неделю
-  int get weeksLeft => max(1, (targetDate.difference(DateTime.now()).inDays / 7).ceil());
+  int get weeksLeft {
+    final now = DateTime.now();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final deadline = DateTime.utc(targetDate.year, targetDate.month, targetDate.day);
+    return max(1, (deadline.difference(today).inDays / 7).ceil());
+  }
+
   double get weeklyAmount => remaining / weeksLeft;
+
+  DateTime? suggestedDeadline(double freeMoneyPerWeek) {
+    if (freeMoneyPerWeek <= 0) return null;
+    // Оставляем 30% свободных денег на непредвиденные расходы.
+    final weeks = (remaining / (freeMoneyPerWeek * 0.7)).ceil();
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + 7 * weeks);
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,

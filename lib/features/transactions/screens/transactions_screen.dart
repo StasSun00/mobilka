@@ -369,67 +369,72 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: Row(
         children: [
-          if (!isCustom) ...[
-            _PeriodChip(
-              label: l10n.filterAll,
-              selected: _period == _PeriodFilter.all,
-              onTap: () => setState(() => _period = _PeriodFilter.all),
-            ),
-            const SizedBox(width: 6),
-            _PeriodChip(
-              label: l10n.filterToday,
-              selected: _period == _PeriodFilter.today,
-              onTap: () => setState(() => _period = _PeriodFilter.today),
-            ),
-            const SizedBox(width: 6),
-            _PeriodChip(
-              label: l10n.filterWeek,
-              selected: _period == _PeriodFilter.week,
-              onTap: () => setState(() => _period = _PeriodFilter.week),
-            ),
-            const SizedBox(width: 6),
-            _PeriodChip(
-              label: l10n.filterMonth,
-              selected: _period == _PeriodFilter.month,
-              onTap: () => setState(() => _period = _PeriodFilter.month),
-            ),
-          ] else ...[
-            GestureDetector(
-              onTap: _pickCustomRange,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryYellow,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '${dateFmt.format(_customRange!.start)} – ${dateFmt.format(_customRange!.end)}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textOnYellow,
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (!isCustom) ...[
+                  _PeriodChip(
+                    label: l10n.filterAll,
+                    selected: _period == _PeriodFilter.all,
+                    onTap: () => setState(() => _period = _PeriodFilter.all),
                   ),
-                ),
-              ),
+                  _PeriodChip(
+                    label: l10n.filterToday,
+                    selected: _period == _PeriodFilter.today,
+                    onTap: () => setState(() => _period = _PeriodFilter.today),
+                  ),
+                  _PeriodChip(
+                    label: l10n.filterWeek,
+                    selected: _period == _PeriodFilter.week,
+                    onTap: () => setState(() => _period = _PeriodFilter.week),
+                  ),
+                  _PeriodChip(
+                    label: l10n.filterMonth,
+                    selected: _period == _PeriodFilter.month,
+                    onTap: () => setState(() => _period = _PeriodFilter.month),
+                  ),
+                ] else ...[
+                  GestureDetector(
+                    onTap: _pickCustomRange,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryYellow,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${dateFmt.format(_customRange!.start)} – ${dateFmt.format(_customRange!.end)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textOnYellow,
+                        ),
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => setState(() {
+                      _period = _PeriodFilter.all;
+                      _customRange = null;
+                    }),
+                    child: Container(
+                      width: 26, height: 26,
+                      decoration: BoxDecoration(
+                        color: context.palette.surfaceAlt,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: context.palette.border),
+                      ),
+                      child: const Icon(Icons.close_rounded, size: 13, color: AppColors.textSecondary),
+                    ),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(width: 6),
-            GestureDetector(
-              onTap: () => setState(() {
-                _period = _PeriodFilter.all;
-                _customRange = null;
-              }),
-              child: Container(
-                width: 26, height: 26,
-                decoration: BoxDecoration(
-                  color: context.palette.surfaceAlt,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: context.palette.border),
-                ),
-                child: const Icon(Icons.close_rounded, size: 13, color: AppColors.textSecondary),
-              ),
-            ),
-          ],
-          const Spacer(),
+          ),
+          const SizedBox(width: 8),
           // Календарь
           GestureDetector(
             onTap: _pickCustomRange,

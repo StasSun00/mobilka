@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:best_mobile_app_tb/data/learning/challenges_data.dart';
 import 'package:best_mobile_app_tb/data/learning/lessons_data.dart';
+import 'package:best_mobile_app_tb/data/models/financial_tip.dart';
+import 'package:best_mobile_app_tb/data/models/goal.dart';
 import 'package:best_mobile_app_tb/data/models/persona.dart';
 import 'package:best_mobile_app_tb/data/models/transaction.dart';
 import 'package:best_mobile_app_tb/providers/finance_provider.dart';
@@ -67,13 +69,20 @@ void main() {
   });
 
   test('перенос срока делает план выполнимым', () async {
-    final p = await providerFor(Persona.student);
-    final goal = p.goals.firstWhere((g) => g.weeklyAmount > p.freeMoneyPerWeek);
-    // Та же формула, что в карточке цели: не больше 70% свободных денег в неделю
-    final weeks = (goal.remaining / (p.freeMoneyPerWeek * 0.7)).ceil();
-    p.updateGoalDeadline(goal.id, DateTime.now().add(Duration(days: 7 * weeks)));
-    final updated = p.goals.firstWhere((g) => g.id == goal.id);
-    expect(updated.weeklyAmount, lessThanOrEqualTo(p.freeMoneyPerWeek));
+    final p = _GoalPlanProvider(1000);
+    final goal = p.goals.single;
+    expect(goal.weeklyAmount, greaterThan(p.freeMoneyPerWeek));
+    expect(p.goalTip.actionRoute, 'goals');
+
+    p.updateGoalDeadline(goal.id, goal.suggestedDeadline(p.freeMoneyPerWeek)!);
+    expect(goal.weeklyAmount, lessThanOrEqualTo(700));
+  });
+
+  test('при нулевом свободном остатке совет ведёт в аналитику', () {
+    final p = _GoalPlanProvider(0);
+    expect(p.goals.single.suggestedDeadline(p.freeMoneyPerWeek), isNull);
+    expect(p.goalTip.actionLabel, 'Разобрать расходы');
+    expect(p.goalTip.actionRoute, 'analytics');
   });
 
   test('прогноз не растягивает аренду на каждый день', () async {
@@ -99,4 +108,25 @@ void main() {
     ));
     expect(p.challengeProgress(c).failed, isTrue);
   });
+}
+
+class _GoalPlanProvider extends FinanceProvider {
+  @override
+  final double freeMoneyPerWeek;
+
+  _GoalPlanProvider(this.freeMoneyPerWeek) {
+    addGoal(Goal(
+      id: 'test_goal',
+      title: 'Наушники',
+      emoji: '🎧',
+      targetAmount: 7000,
+      currentAmount: 0,
+      targetDate: DateTime.now().add(const Duration(days: 6)),
+    ));
+  }
+
+  @override
+  List<Goal> get goals => super.goals.where((goal) => goal.id == 'test_goal').toList();
+
+  FinancialTip get goalTip => financialTips.firstWhere((tip) => tip.title.startsWith('Наушники:'));
 }

@@ -44,6 +44,9 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textColor = Theme.of(context).colorScheme.onSurface;
+    final scoreTextColor = _scoreColor == AppColors.primaryYellow
+        ? context.palette.accentText
+        : textColor;
     final budgetScore = widget.breakdown['budget'] ?? 0;
     final goalScore = widget.breakdown['goals'] ?? 0;
     final activityScore = widget.breakdown['activity'] ?? 0;
@@ -62,12 +65,12 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                     children: [
                       Row(
                         children: [
-                          Text(l10n.financialRating, style: AppTextStyles.bodySmall),
+                          Text(l10n.financialRating, style: AppTextStyles.bodySmall.copyWith(color: context.palette.textSecondary)),
                           const SizedBox(width: 4),
                           AnimatedRotation(
                             turns: _expanded ? 0.5 : 0,
                             duration: const Duration(milliseconds: 200),
-                            child: const Icon(Icons.keyboard_arrow_down, size: 16, color: AppColors.textSecondary),
+                            child: Icon(Icons.keyboard_arrow_down, size: 16, color: context.palette.textSecondary),
                           ),
                         ],
                       ),
@@ -75,10 +78,10 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text('${widget.score}', style: AppTextStyles.h2.copyWith(color: _scoreColor)),
+                          Text('${widget.score}', style: AppTextStyles.h2.copyWith(color: scoreTextColor)),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 3, left: 2),
-                            child: Text(' / 100', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+                            child: Text(' / 100', style: AppTextStyles.bodyMedium.copyWith(color: context.palette.textSecondary)),
                           ),
                         ],
                       ),
@@ -95,7 +98,7 @@ class _FinancialScoreCardState extends State<FinancialScoreCard> {
                       const SizedBox(height: 6),
                       Text(
                         _getScoreLabel(l10n),
-                        style: AppTextStyles.bodySmall.copyWith(color: _scoreColor, fontWeight: FontWeight.w600),
+                        style: AppTextStyles.bodySmall.copyWith(color: scoreTextColor, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),

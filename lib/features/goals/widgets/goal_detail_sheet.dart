@@ -147,7 +147,7 @@ class GoalDetailSheet extends StatelessWidget {
 
     final provider = context.watch<FinanceProvider>();
     final currentGoal = provider.goals.firstWhere((g) => g.id == goal.id, orElse: () => goal);
-    final balance = provider.totalBalance;
+    final balance = provider.availableBalance;
     final percent = (currentGoal.progressPercent * 100).round();
     final isCompleted = currentGoal.isCompleted;
     final motivation = l10n.goalMotivation(currentGoal.emoji);

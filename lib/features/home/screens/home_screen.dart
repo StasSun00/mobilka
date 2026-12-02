@@ -5,6 +5,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../providers/finance_provider.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../data/learning/challenges_data.dart';
+import '../../../data/models/financial_tip.dart';
 import '../../../data/models/transaction.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/forecast_card.dart';
@@ -12,7 +14,8 @@ import '../widgets/quick_actions_row.dart';
 import '../widgets/recent_transactions_list.dart';
 import '../../transactions/widgets/add_transaction_sheet.dart';
 import '../widgets/recommendations_list.dart';
-import '../../assistant/widgets/assistant_entry_card.dart';
+import '../../assistant/screens/assistant_screen.dart';
+import '../../profile/widgets/demo_profile_picker.dart';
 import '../widgets/active_challenges_card.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -55,8 +58,28 @@ class HomeScreen extends StatelessWidget {
 
     final textColor = context.palette.textPrimary;
     final secondaryColor = context.palette.textSecondary;
+    final tips = provider.recommendations;
+    final featuredTip = tips.isEmpty
+        ? null
+        : tips.firstWhere(
+            (tip) => tip.challengeId == ChallengeIds.save500,
+            orElse: () => tips.first,
+          );
+
+    Widget recommendations(Iterable<FinancialTip> tips, {bool featured = false}) {
+      return RecommendationsList(
+        tips: tips,
+        featured: featured,
+        onGoToGoals: onGoToGoals,
+        onGoToProfile: onGoToProfile,
+        onGoToAnalytics: onGoToAnalytics,
+        onGoToTransactions: onGoToTransactions,
+        onGoToLearning: onGoToLearning,
+      );
+    }
 
     return Scaffold(
+      floatingActionButton: AssistantLauncher(key: ValueKey(provider.persona)),
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.primaryYellow,
@@ -64,45 +87,47 @@ class HomeScreen extends StatelessWidget {
             await Future.delayed(const Duration(milliseconds: 500));
           },
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
             children: [
               // Шапка
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${_greeting(l10n)},',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: secondaryColor,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${_greeting(l10n)},',
+                          style: AppTextStyles.bodySmall.copyWith(color: secondaryColor),
                         ),
-                      ),
-                      Text(
-                        provider.userProfile.name.split(' ').first,
-                        style: AppTextStyles.h2.copyWith(color: textColor),
-                      ),
-                    ],
+                        Text(
+                          provider.userProfile.name.split(' ').first,
+                          style: AppTextStyles.h2.copyWith(color: textColor),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
                   ),
-                  GestureDetector(
-                    onTap: onGoToProfile,
-                    child: CircleAvatar(
-                      backgroundColor: AppColors.primaryYellow,
-                      radius: 22,
-                      child: Text(
-                        provider.userProfile.avatarInitials,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textOnYellow,
-                          fontSize: 14,
-                        ),
-                      ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () => showDemoProfilePicker(context, provider),
+                    style: TextButton.styleFrom(
+                      foregroundColor: textColor,
+                      backgroundColor: context.palette.accentSoft,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(l10n.demoProfileLabel),
+                        const Icon(Icons.expand_more_rounded, size: 20),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
 
               // Баланс
               BalanceCard(
@@ -113,6 +138,11 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
+              if (featuredTip != null) ...[
+                recommendations([featuredTip], featured: true),
+                const SizedBox(height: 4),
+              ],
+
               // Прогноз
               ForecastCard(
                 forecast: provider.forecastRemainingAtEndOfMonth,
@@ -121,10 +151,6 @@ class HomeScreen extends StatelessWidget {
                 monthlyBudget: provider.monthlyBudget,
                 currencySymbol: provider.currencySymbol,
               ),
-              const SizedBox(height: 12),
-
-              // Помощник
-              const AssistantEntryCard(),
               const SizedBox(height: 20),
 
               // Быстрые действия
@@ -138,15 +164,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
 
-              // Подсказки навигатора — главное по кейсу, поэтому выше списка операций
-              RecommendationsList(
-                tips: provider.recommendations,
-                onGoToGoals: onGoToGoals,
-                onGoToProfile: onGoToProfile,
-                onGoToAnalytics: onGoToAnalytics,
-                onGoToTransactions: onGoToTransactions,
-                onGoToLearning: onGoToLearning,
-              ),
+              recommendations(tips.where((tip) => tip != featuredTip)),
 
               // Активные задания
               ActiveChallengesCard(onOpenAll: onGoToLearning),
@@ -159,7 +177,6 @@ class HomeScreen extends StatelessWidget {
                 currencySymbol: provider.currencySymbol,
               ),
 
-                const SizedBox(height: 16),
             ],
           ),
         ),

@@ -25,6 +25,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
   TransactionCategory _category = TransactionCategory.food;
   final _amountController = TextEditingController();
   final _titleController = TextEditingController();
+  bool _invalidAmount = false;
 
   static const _expenseCategories = [
     TransactionCategory.food,
@@ -66,9 +67,19 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
   List<TransactionCategory> get _categories =>
       _type == TransactionType.expense ? _expenseCategories : _incomeCategories;
 
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _titleController.dispose();
+    super.dispose();
+  }
+
   void _submit() {
     final amount = double.tryParse(_amountController.text.replaceAll(',', '.'));
-    if (amount == null || amount <= 0) return;
+    if (amount == null || !amount.isFinite || amount <= 0) {
+      setState(() => _invalidAmount = true);
+      return;
+    }
 
     final provider = context.read<FinanceProvider>();
     final amountInBaseCurrency = provider.convertToBase(amount);
@@ -159,10 +170,14 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
             // Сумма
             TextField(
               controller: _amountController,
+              onChanged: (_) {
+                if (_invalidAmount) setState(() => _invalidAmount = false);
+              },
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: AppTextStyles.h2.copyWith(color: textColor),
               decoration: InputDecoration(
-                hintText: '0',
+                labelText: l10n.amountHint,
+                errorText: _invalidAmount ? l10n.enterPositiveAmount : null,
                 hintStyle: AppTextStyles.h2.copyWith(color: AppColors.textSecondary),
                 suffixText: '${context.read<FinanceProvider>().currencySymbol}',
                 suffixStyle: AppTextStyles.h2.copyWith(color: AppColors.textSecondary),
