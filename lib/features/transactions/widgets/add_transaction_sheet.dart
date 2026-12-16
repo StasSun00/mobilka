@@ -189,7 +189,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                 labelText: l10n.amountHint,
                 errorText: _invalidAmount ? l10n.enterPositiveAmount : null,
                 hintStyle: AppTextStyles.h2.copyWith(color: AppColors.textSecondary),
-                suffixText: '${context.read<FinanceProvider>().currencySymbol}',
+                suffixText: context.read<FinanceProvider>().currencySymbol,
                 suffixStyle: AppTextStyles.h2.copyWith(color: AppColors.textSecondary),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),

@@ -79,7 +79,7 @@ class ForecastCard extends StatelessWidget {
             runSpacing: 4,
             children: [
               Text(
-                '${isPositive ? '+' : '−'}${provider.formatAmount(forecast.abs())} ${currencySymbol}',
+                '${isPositive ? '+' : '−'}${provider.formatAmount(forecast.abs())} $currencySymbol',
                 style: AppTextStyles.h2.copyWith(color: forecastColor),
               ),
               Container(
@@ -130,7 +130,7 @@ class ForecastCard extends StatelessWidget {
               tween: Tween(begin: 0, end: budgetUsedPercent),
               duration: const Duration(milliseconds: 800),
               curve: Curves.easeOut,
-              builder: (_, value, __) => LinearProgressIndicator(
+              builder: (_, value, _) => LinearProgressIndicator(
                 value: value,
                 minHeight: 6,
                 backgroundColor: context.palette.track,
